@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Cours de compilation</title>
+<meta name="claude:search" content="Résumé interactif en français d'un cours de techniques de compilation, pour préparer l'examen. On lit chaque notion en mots simples, puis on fait tourner des machines pas à pas : automate lexical, Premier et Suivant, table LL(1), analyse avec la pile, types, machine à pile. Il contient aussi des vidéos, un examen corrigé et des cartes de révision. Aspect de listing d'imprimante sur fond jaune. Autres noms : fiche de révision compilateur, simulateur LL(1).">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="polices" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400;1,600&amp;family=IBM+Plex+Sans+Condensed:wght@700&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="doux">
+
+<header class="tete">
+  <h1>Tout le cours de compilation, pas à pas</h1>
+  <p>Un résumé simple pour l’examen. Lisez l’idée, faites tourner la machine, puis refaites l’exercice seul sur papier.</p>
+</header>
+
+<nav class="sections" aria-label="Parties du cours">
+  <a href="#depart">Départ</a>
+  <a href="#demande">Le jour J</a>
+  <a href="#introduction">Introduction</a>
+  <a href="#lexical">Lexical</a>
+  <a href="#syntaxique">Syntaxique</a>
+  <a href="#traduction">Traduction</a>
+  <a href="#semantique">Sémantique</a>
+  <a href="#machine">Machine à pile</a>
+  <a href="#examen">Examen corrigé</a>
+  <a href="#coeur">Par cœur</a>
+</nav>
+
+<main class="papier">
+
+<!-- ==================== DÉPART ==================== -->
+<section class="page" id="depart">
+  <h2>Une ligne de code traverse le compilateur</h2>
+  <div class="labo phases" id="labo-phases">
+    <div class="corps">
+      <div class="gauche">
+        <ol></ol>
+        <div class="symboles">
+          <p class="titre">Table des symboles</p>
+          <table>
+            <thead><tr><th>N°</th><th>Lexème</th><th>Type</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="plateau"><svg aria-hidden="true"></svg><div class="sorties"></div></div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+  <p>Dans toute la page, les couleurs veulent dire la même chose : <var>non-terminal</var> en rouge, <samp>terminal</samp> en bleu, <span class="act">ce que la machine produit</span> en vert, <mark>l’étape en cours</mark> en jaune et <span style="background:var(--orange);padding:0 .14em">l’erreur</span> en orange.</p>
+  <p class="boutons"><button type="button" id="mouvement" aria-pressed="true">Animations : oui</button></p>
+</section>
+
+<!-- ==================== CE QU'ON DEMANDE ==================== -->
+<section class="page" id="demande">
+  <h2>Ce qu’on vous demandera à l’examen</h2>
+  <p>L’examen de janvier 2024 dure 2 heures, sans documents. Le TD pose les mêmes questions sur une autre grammaire. Savoir faire ces onze choses, c’est savoir faire l’examen.</p>
+  <div class="scroll large">
+  <table class="stack">
+    <thead><tr><th>Question</th><th>La méthode en une phrase</th><th>S’entraîner</th></tr></thead>
+    <tbody>
+      <tr><th scope="rowgroup" colspan="3">Exercice 1, sur une grammaire : 12 points</th></tr>
+      <tr><td>1. Donner les unités lexicales d’un mot</td><td>Remplacer chaque morceau par sa famille : un nom devient <samp>id</samp>, un nombre devient <samp>nb</samp>.</td><td><a href="#automate" data-va="auto:examen">L’automate</a></td></tr>
+      <tr><td>2. Donner une dérivation et un arbre</td><td>Partir de l’axiome et remplacer un seul non-terminal à chaque ligne.</td><td><a href="#derivation" data-va="deriv:examen">Dérivation et arbre</a></td></tr>
+      <tr><td>3. Éliminer la récursivité à gauche, factoriser</td><td>Deux formules à connaître par cœur.</td><td><a href="#preparer" data-va="gram:examen">Préparer la grammaire</a></td></tr>
+      <tr><td>4. Calculer Premier et Suivant</td><td>Par quoi ça commence ? Qu’est-ce qui peut venir juste après ?</td><td><a href="#premier" data-va="gram:examen">Premier et Suivant</a></td></tr>
+      <tr><td>5. Construire la table d’analyse</td><td>Ranger chaque règle sous ses Premier, puis écrire Sync sous les Suivant.</td><td><a href="#table" data-va="gram:examen">La table</a></td></tr>
+      <tr><td>6. Analyser un mot juste</td><td>Regarder le sommet de la pile et l’entrée : la table dit quoi faire.</td><td><a href="#pile" data-va="mot:examen:0">La pile</a></td></tr>
+      <tr><td>7. Analyser un mot faux</td><td>La même chose, avec trois réparations possibles.</td><td><a href="#pile" data-va="mot:examen:1">La pile, mot faux</a></td></tr>
+      <tr><td>8. Donner l’automate et le pseudo-code lexical</td><td>Un état de l’automate devient un <code>case</code>.</td><td><a href="#automate" data-va="auto:examen">L’automate et son code</a></td></tr>
+      <tr><th scope="rowgroup" colspan="3">Exercice 2, sur des instructions : 8 points</th></tr>
+      <tr><td>1. Écrire les règles sémantiques</td><td>Un type pour chaque expression, vide ou erreur_de_type pour chaque instruction.</td><td><a href="#types">Les types</a></td></tr>
+      <tr><td>2. Traduire un programme en code pour machine à pile</td><td>Un patron par instruction, à recopier.</td><td><a href="#executer" data-va="map:examen">La machine à pile</a></td></tr>
+      <tr><td>3. Donner le schéma de traduction et le code C</td><td>Les mêmes patrons, écrits dans les procédures de l’analyseur.</td><td><a href="#traducteur">Le traducteur</a></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Le TD ajoute deux questions : « la grammaire est-elle ambiguë ? » et <a href="#recursif" data-va="gram:td">l’analyseur récursif</a>. Pour le temps, suivez les points : environ 70 minutes pour l’exercice 1, 45 minutes pour l’exercice 2, et 5 minutes pour relire.</p>
+</section>
+
+<!-- ==================== INTRODUCTION ==================== -->
+<section class="page" id="introduction">
+  <h2>Un compilateur traduit, et signale les erreurs</h2>
+  <p class="ref">Chapitre I des diapositives</p>
+  <div class="duo">
+    <div>
+      <p>Un <b>compilateur</b> est un programme. Il lit un programme écrit dans un <b>langage source</b> et le traduit en un programme <b>équivalent</b>, écrit dans un <b>langage cible</b>. En même temps, il signale les erreurs du programme source.</p>
+    </div>
+    <div>
+      <p>On en a besoin parce que la machine ne comprend que le langage machine. Les langages se sont peu à peu rapprochés de nous : langage machine, assembleur, langages évolués (C, Pascal et Ada, qui sont algorithmiques, Prolog, qui est logique), puis langages de 4<sup>e</sup> génération.</p>
+      <p>Un bon compilateur a deux qualités : il donne <b>le maximum d’erreurs en une seule compilation</b>, et il est <b>rapide</b>.</p>
+    </div>
+  </div>
+  <figure class="video large" data-video="1-compilateur"><video controls playsinline preload="none" width="1920" height="1080" poster="videos/1-compilateur.jpg" src="videos/1-compilateur.mp4"></video><figcaption>Vidéo : le compilateur en une minute. <span class="tel">Sur un téléphone, mettez-la en plein écran.</span></figcaption></figure>
+
+  <h3 id="phases">Six phases, en deux parties</h3>
+  <div class="large">
+  <table class="stack">
+    <thead><tr><th>Phase</th><th>La question qu’elle pose</th><th>Ce qu’elle donne</th></tr></thead>
+    <tbody>
+      <tr><th colspan="3" scope="rowgroup">Partie frontale : elle dépend du langage source</th></tr>
+      <tr><td><b>Analyse lexicale</b></td><td>Quels sont les mots ?</td><td>une suite d’unités lexicales</td></tr>
+      <tr><td><b>Analyse syntaxique</b></td><td>Sont-ils dans le bon ordre ?</td><td>un arbre syntaxique</td></tr>
+      <tr><td><b>Analyse sémantique</b></td><td>Ont-ils un sens ensemble ?</td><td>l’arbre avec les types</td></tr>
+      <tr><td><b>Code intermédiaire</b></td><td>Comment le dire avec des instructions simples ?</td><td>du code pour machine à pile, du C…</td></tr>
+      <tr><th colspan="3" scope="rowgroup">Partie terminale : elle dépend de la machine</th></tr>
+      <tr><td><b>Optimisation</b></td><td>Peut-on faire moins de travail ?</td><td>un code plus court</td></tr>
+      <tr><td><b>Code machine</b></td><td>Comment le dire à cette machine-là ?</td><td>le programme en assembleur</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="duo">
+    <div>
+      <p>Les diapositives parlent aussi d’<b>analyse</b> et de <b>synthèse</b>. L’analyse découpe le programme source et construit une représentation intermédiaire. La synthèse part de cette représentation et construit le programme cible.</p>
+      <p class="cle">Si on change de machine, on ne réécrit que la partie terminale.</p>
+    </div>
+    <div>
+      <p>Deux aides servent à toutes les phases :</p>
+      <ul>
+        <li>la <b>table des symboles</b>. Elle contient les mots-clés et, pour chaque identificateur, son lexème, son type et son adresse. L’analyseur lexical y ajoute les nouveaux noms, l’analyseur sémantique y range les types ;</li>
+        <li>la <b>gestion des erreurs</b>. Chaque phase signale les siennes et essaie de continuer.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>L’analyseur lexical répond à trois demandes</h3>
+  <p>Il lit <code>a := c + 34;</code> une seule fois, mais chaque phase prend ce dont elle a besoin. Ici la table contient : ligne 1, <code>a</code>, entier ; ligne 2, <code>b</code>, entier ; ligne 3, <code>c</code>, réel.</p>
+  <div class="scroll large">
+  <table class="stack">
+    <thead><tr><th>Qui demande</th><th>Ce qu’il reçoit</th><th>Ce que c’est</th></tr></thead>
+    <tbody>
+      <tr><td>L’analyseur syntaxique</td><td><samp>id := id oparith nb ;</samp></td><td>les unités seules</td></tr>
+      <tr><td>L’analyseur sémantique</td><td><code>1 := 3 oparith nb ;</code></td><td>les lignes de la table, donc les types : entier := réel oparith entier</td></tr>
+      <tr><td>Le traducteur</td><td><code>@a := @c + 34 ;</code></td><td>les adresses, l’opérateur exact, la valeur du nombre</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="erreurs">Quelle phase trouve l’erreur ?</h3>
+  <p>Une question de cours classique. Le réflexe : le <b>mot</b> n’existe pas, c’est lexical. Les mots existent mais l’<b>ordre</b> est faux, c’est syntaxique. L’ordre est bon mais ça n’a pas de <b>sens</b>, c’est sémantique.</p>
+  <div class="labo" id="labo-quiz">
+    <header><h4>Trouvez la phase</h4><p>Neuf lignes fausses, à vous de dire qui les refuse.</p></header>
+    <div class="scene"></div>
+    <p class="verdict" aria-live="polite"></p>
+    <div class="cmd"></div>
+  </div>
+  <div class="scroll large">
+  <table>
+    <thead><tr><th>Sémantique statique</th><th>Sémantique dynamique</th></tr></thead>
+    <tbody>
+      <tr><td>vérifiée <b>à la compilation</b></td><td>vérifiée <b>à l’exécution</b></td></tr>
+      <tr><td>variable non déclarée</td><td>division par zéro</td></tr>
+      <tr><td>types incompatibles</td><td>boucle infinie</td></tr>
+      <tr><td>portée d’une variable, objet déclaré deux fois (unicité), contrôle de flot</td><td>débordement mémoire, accès à une case interdite</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="grammaires">Une grammaire donne les règles du langage</h3>
+  <div class="duo">
+    <div>
+      <p>Une grammaire s’écrit G = (V, T, S, R) :</p>
+      <ul>
+        <li><b>V</b>, les <b>non-terminaux</b> : les noms des morceaux de phrase, comme <var>INST</var> ou <var>EXP</var> ;</li>
+        <li><b>T</b>, les <b>terminaux</b> : les mots de la phrase, donc les unités lexicales, comme <samp>id</samp> ou <samp>;</samp></li>
+        <li><b>S</b>, l’<b>axiome</b> : le non-terminal de départ ;</li>
+        <li><b>R</b>, les <b>règles</b> <var>A</var> → u, où u est une suite de terminaux et de non-terminaux. La suite vide s’écrit ε.</li>
+      </ul>
+    </div>
+    <div>
+      <pre class="gram">INST → id := EXP ;
+EXP → id | nb | EXP + EXP | EXP - EXP
+    | EXP * EXP | EXP / EXP | ( EXP )</pre>
+      <p>V = {<var>INST</var>, <var>EXP</var>}, l’axiome est <var>INST</var>, et T = {<samp>id</samp>, <samp>nb</samp>, <samp>:=</samp>, <samp>+</samp>, <samp>-</samp>, <samp>*</samp>, <samp>/</samp>, <samp>(</samp>, <samp>)</samp>, <samp>;</samp>}.</p>
+      <p class="cle">Un programme est syntaxiquement correct s’il peut être généré par la grammaire.</p>
+    </div>
+  </div>
+
+  <h3 id="derivation">Dérivation et arbre</h3>
+  <p>Une <b>dérivation</b> part de l’axiome et remplace un non-terminal à chaque ligne, jusqu’à ne plus avoir que des terminaux. L’<b>arbre</b> raconte la même histoire en dessin : la racine est l’axiome, les enfants d’un nœud sont la partie droite de la règle, et <b>les feuilles lues de gauche à droite redonnent le mot</b>.</p>
+  <div class="labo" id="labo-derivation">
+    <header><h4>Dériver un mot</h4><p>On remplace toujours le non-terminal le plus à gauche.</p></header>
+    <div class="reglages">
+      <div class="boutons" data-choix></div>
+      <pre class="gram" data-gram></pre>
+      <div class="champ"><label for="mot-derivation">Mot à dériver, un espace entre les unités</label><input type="text" id="mot-derivation" spellcheck="false" autocomplete="off"></div>
+      <p class="msg" role="alert"></p>
+    </div>
+    <div class="scene g-2">
+      <div><p class="titre">La dérivation</p><pre class="listing h-trace" data-lignes></pre></div>
+      <div><p class="titre">L’arbre</p><div class="scroll" data-arbre></div></div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+
+  <h3>Écrire une grammaire : les modèles à réutiliser</h3>
+  <div class="scroll large">
+  <table class="stack">
+    <thead><tr><th>On veut</th><th>On écrit</th></tr></thead>
+    <tbody>
+      <tr><td>une suite non vide d’instructions</td><td><pre class="gram" data-nt="INST">S_INST → INST | INST S_INST</pre></td></tr>
+      <tr><td>une suite qui peut être vide</td><td><pre class="gram" data-nt="L_ID TYPE">DCL → Var L_ID : TYPE ; DCL | ε</pre></td></tr>
+      <tr><td>une liste avec des virgules</td><td><pre class="gram">L_ID → id | id , L_ID</pre></td></tr>
+      <tr><td>un choix</td><td><pre class="gram">TYPE → entier | réel</pre></td></tr>
+      <tr><td>une affectation</td><td><pre class="gram" data-nt="EXPA">INST → id := EXPA ;</pre></td></tr>
+      <tr><td>un si, avec ou sans sinon</td><td><pre class="gram" data-nt="EXPB S_INST">INST → Si EXPB alors S_INST FinSi
+     | Si EXPB alors S_INST Sinon S_INST FinSi</pre></td></tr>
+      <tr><td>une expression booléenne</td><td><pre class="gram" data-nt="EXPR">EXPB → EXPR | non ( EXPB ) | EXPB et EXPB | EXPB ou EXPB
+EXPR → EXPA oprel EXPA | ( EXPR )
+EXPA → EXPA oparith EXPA | ( EXPA ) | id | nb</pre></td></tr>
+      <tr><td>un programme entier</td><td><pre class="gram" data-nt="S_DCL S_INST DCL">P → Program id S_DCL Début S_INST Fin
+S_DCL → DCL | DCL S_DCL</pre></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 id="ambiguite">Ambiguë : un mot, deux arbres</h3>
+  <div class="duo">
+    <div>
+      <p>Une grammaire est <b>ambiguë</b> si un même mot a deux arbres différents. C’est grave, car deux arbres peuvent donner deux résultats. Avec <var>EXP</var> → <var>EXP</var> <samp>+</samp> <var>EXP</var> | <var>EXP</var> <samp>*</samp> <var>EXP</var> | <samp>nb</samp>, rien ne dit quelle opération faire en premier.</p>
+    </div>
+    <p class="piege"><b>Attention au vocabulaire.</b> Les diapositives appellent « ambiguë » une grammaire qui a deux règles commençant pareil, <var>A</var> → α β1 | α β2. À l’examen, « éliminer l’ambiguïté » veut donc dire <a href="#factoriser">factoriser</a>.</p>
+  </div>
+  <div id="deux-arbres" class="duo" aria-label="Les deux arbres du mot 2 + 3 * 4"></div>
+
+  <h3>Avec quoi écrit-on un compilateur ?</h3>
+  <p>En assembleur, dans un langage évolué, ou avec des <b>constructeurs automatiques</b>. <b>Lex</b> reçoit la description des unités lexicales et fabrique l’analyseur lexical. <b>Yacc</b> reçoit la grammaire et fabrique l’analyseur syntaxique. Les deux produisent un programme en C ou en Pascal.</p>
+</section>
+
+<!-- ==================== LEXICAL ==================== -->
+<section class="page" id="lexical">
+  <h2>L’analyse lexicale découpe le texte en unités</h2>
+  <p class="ref">Chapitre II des diapositives, question 8 de l’examen</p>
+  <div class="duo">
+    <div>
+      <p>L’analyseur lexical lit le programme <b>caractère par caractère</b> et rend des <b>unités lexicales</b>. C’est un sous-programme de l’analyseur syntaxique : quand celui-ci demande « unité suivante », il lit juste assez de caractères pour en trouver une.</p>
+    </div>
+    <div>
+      <p>Trois mots à ne pas confondre :</p>
+      <ul>
+        <li>le <b>lexème</b> est le texte exact trouvé dans le programme : <code>compte</code> ;</li>
+        <li>le <b>modèle</b> est la règle qui décrit la famille : <span class="uni">lettre (lettre + chiffre)*</span> ;</li>
+        <li>l’<b>unité lexicale</b> est le nom de la famille : <samp>id</samp>.</li>
+      </ul>
+    </div>
+  </div>
+  <figure class="video large" data-video="2-automate"><video controls playsinline preload="none" width="1920" height="1080" poster="videos/2-automate.jpg" src="videos/2-automate.mp4"></video><figcaption>Vidéo : l’automate lit une ligne, caractère par caractère.</figcaption></figure>
+  <div class="scroll large">
+  <table>
+    <thead><tr><th>Unité</th><th>Lexèmes possibles</th><th>Modèle</th></tr></thead>
+    <tbody>
+      <tr><td><samp>if</samp></td><td><code>if</code></td><td>if</td></tr>
+      <tr><td><samp>oprel</samp></td><td><code>&lt; &lt;= = &lt;&gt; &gt; &gt;=</code></td><td>&lt; + &lt;= + = + &lt;&gt; + &gt; + &gt;=</td></tr>
+      <tr><td><samp>id</samp></td><td><code>Pi</code>, <code>compte</code>, <code>D2</code></td><td><span class="uni">lettre (lettre + chiffre)*</span></td></tr>
+      <tr><td><samp>nb</samp></td><td><code>3</code>, <code>6.780</code>, <code>6.0</code></td><td>chiffre<sup>+</sup> + chiffre<sup>+</sup> . chiffre<sup>+</sup></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Les expressions régulières décrivent les modèles</h3>
+  <div class="duo">
+    <div>
+      <p>On note L l’ensemble des lettres et C l’ensemble des chiffres.</p>
+      <table>
+        <thead><tr><th>Écriture</th><th>Ce que ça décrit</th></tr></thead>
+        <tbody>
+          <tr><td><code>L + C</code></td><td>une lettre <b>ou</b> un chiffre</td></tr>
+          <tr><td><code>LC</code></td><td>une lettre <b>suivie</b> d’un chiffre</td></tr>
+          <tr><td><code>L</code><sup>4</sup></td><td>quatre lettres</td></tr>
+          <tr><td><code>L*</code></td><td>zéro, une ou plusieurs lettres (ε compris)</td></tr>
+          <tr><td><code>C</code><sup>+</sup></td><td>au moins un chiffre : les entiers</td></tr>
+          <tr><td><code>L(L + C)*</code></td><td>une lettre, puis des lettres ou des chiffres : les identificateurs</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p>Une <b>définition régulière</b> donne un nom à une expression. Chaque ligne peut réutiliser les noms déjà définis au-dessus.</p>
+      <pre class="listing"><span class="l">lettre  → A | B | … | Z | a | … | z</span><span class="l">chiffre → 0 | 1 | … | 9</span><span class="l">id      → lettre (lettre | chiffre)*</span><span class="l">nb      → chiffre<sup>+</sup></span><span class="l">oprel   → &lt; | &lt;= | = | &lt;&gt; | &gt; | &gt;=</span><span class="l">délim   → blanc | tabulation | fin de ligne</span><span class="l">bl      → délim<sup>+</sup></span></pre>
+      <p class="piege"><b>Piège.</b> Entre deux morceaux, + veut dire « ou ». En exposant, <sup>+</sup> veut dire « au moins une fois ».</p>
+    </div>
+  </div>
+
+  <h3>L’automate reconnaît les unités</h3>
+  <p>Un automate se lit comme un plan. On part de l’état 0. Chaque caractère lu fait suivre une flèche.</p>
+  <ul>
+    <li><b>Double cercle</b> : état final, une unité est reconnue.</li>
+    <li><b>Étoile *</b> : on a lu un caractère de trop pour savoir que l’unité était finie. On le rend, on recule d’une position.</li>
+    <li><b>autre</b> : n’importe quel caractère qui n’a pas sa propre flèche.</li>
+    <li><b>Les blancs</b> (espace, tabulation, fin de ligne) ramènent à l’état 0 et ne produisent rien.</li>
+  </ul>
+  <div class="labo" id="automate">
+    <header><h4>L’automate lexical</h4><p>À gauche l’automate, à droite le code C qui fait la même chose.</p></header>
+    <div class="reglages">
+      <div class="boutons" data-choix></div>
+      <div class="champ"><label for="texte-lexical">Texte à découper</label><input type="text" id="texte-lexical" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+    </div>
+    <div class="scene g-auto">
+      <div class="ruban car" data-ruban></div>
+      <div class="scroll" data-auto></div>
+      <div><p class="titre">Le même automate en C</p><pre class="listing h-code" data-code></pre></div>
+      <div><p class="titre">Unités produites</p><div class="scroll"><table data-unites><thead><tr><th>Lexème</th><th>Unité</th><th>Attribut</th></tr></thead><tbody></tbody></table></div></div>
+      <div><p class="titre">Table des identificateurs</p><table data-ids><thead><tr><th>N°</th><th>Lexème</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+
+  <h3>L’attribut dit laquelle</h3>
+  <div class="duo">
+    <div>
+      <p>L’unité seule ne suffit pas : <samp>id</samp> oui, mais lequel ? L’<b>attribut</b> répond.</p>
+      <table>
+        <thead><tr><th>Unité</th><th>Attribut</th></tr></thead>
+        <tbody>
+          <tr><td><samp>id</samp></td><td>son numéro de ligne dans la table</td></tr>
+          <tr><td><samp>nb</samp></td><td>sa valeur</td></tr>
+          <tr><td><samp>oprel</samp></td><td>PPQ <code>&lt;</code>, PPE <code>&lt;=</code>, EGA <code>=</code>, DIF <code>&lt;&gt;</code>, PGQ <code>&gt;</code>, PGE <code>&gt;=</code></td></tr>
+          <tr><td>mot-clé</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <p>Un mot comme <code>si</code> ressemble à un identificateur. Quand l’automate arrive à l’état 2, deux fonctions regardent dans la table :</p>
+      <ul>
+        <li><code>UnilexId()</code> rend <b>l’unité</b> : le mot-clé si c’en est un, sinon <samp>id</samp> ;</li>
+        <li><code>RangerId()</code> rend <b>l’attribut</b> : 0 pour un mot-clé, sinon le numéro de ligne. Si le nom est nouveau, elle l’ajoute.</li>
+      </ul>
+      <p>Pour ajouter un mot-clé au langage, on l’ajoute dans la table. <b>L’automate ne change pas.</b></p>
+    </div>
+  </div>
+
+  <h3 id="code-lexical">De l’automate au code C</h3>
+  <div class="duo">
+    <div>
+      <ol>
+        <li>Une boucle <code>while (1)</code> et un <code>switch (etat)</code>.</li>
+        <li>Chaque état devient un <code>case</code> : on lit un caractère avec <code>carsuivant()</code>.</li>
+        <li>Chaque flèche devient un <code>if</code> qui change <code>etat</code>.</li>
+        <li>Une boucle sur un état devient <code>ajouter(car, chaine)</code>.</li>
+        <li>Un état avec une étoile commence par <code>Reculer(1)</code>.</li>
+        <li>Un état final finit par <code>return</code>, avec l’attribut dans <code>symbole.Att</code>.</li>
+      </ol>
+      <p>En C, <code>getchar()</code> lit un caractère et <code>ungetc(c, stdin)</code> le rend. <code>symbole</code> est une variable globale à deux champs : <code>UL</code> pour l’unité, <code>Att</code> pour l’attribut.</p>
+    </div>
+    <div>
+      <p>Pour calculer la valeur d’un nombre pendant la lecture, on multiplie par 10 et on ajoute le chiffre. Avec <code>345</code>, <code>ValLex</code> vaut 3, puis 34, puis 345.</p>
+      <pre class="listing" data-c>int NumLigne = 1;
+int ValLex = RIEN;
+
+int AnalLex() {
+  int T;
+  while (1) {
+    T = getchar();
+    if (T == ' ' || T == '\t') ;      /* on ignore les blancs */
+    else if (T == '\n') NumLigne++;   /* on compte les lignes */
+    else if (isdigit(T)) {
+      ValLex = T - '0';
+      T = getchar();
+      while (isdigit(T)) {
+        ValLex = ValLex * 10 + T - '0';
+        T = getchar();
+      }
+      ungetc(T, stdin);               /* un caractère de trop */
+      return NB;
+    }
+    else { ValLex = RIEN; return T; }
+  }
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SYNTAXIQUE ==================== -->
+<section class="page" id="syntaxique">
+  <h2>L’analyse syntaxique vérifie l’ordre des unités</h2>
+  <p class="ref">Chapitre III des diapositives, questions 2 à 7 de l’examen</p>
+  <div class="duo">
+    <div>
+      <p>Elle vérifie que la suite d’unités est générée par la grammaire. Autrement dit, elle construit l’arbre dont les feuilles sont cette suite.</p>
+      <ul>
+        <li>Une analyse <b>descendante</b> part de la racine et descend vers les feuilles. C’est celle du cours et de l’examen.</li>
+        <li>Une analyse <b>ascendante</b> part des feuilles et remonte vers la racine.</li>
+      </ul>
+      <p>L’analyse est <b>prédictive</b> quand un seul symbole d’avance suffit pour choisir la règle, sans jamais revenir en arrière.</p>
+    </div>
+    <div class="cle">
+      <p><b>La méthode, toujours dans cet ordre</b></p>
+      <ol>
+        <li><a href="#preparer">Préparer la grammaire</a> : enlever la récursivité à gauche, factoriser.</li>
+        <li><a href="#premier">Calculer Premier et Suivant</a>.</li>
+        <li><a href="#table">Remplir la table</a>, avec Sync.</li>
+        <li><a href="#pile">Faire tourner la pile</a> sur le mot.</li>
+        <li><a href="#reparer">Réparer les erreurs</a> et continuer.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="labo" id="labo-grammaire">
+    <header><h4>La grammaire de travail</h4><p>Toutes les machines de ce chapitre utilisent celle que vous choisissez ici.</p></header>
+    <div class="reglages">
+      <div class="boutons" data-choix></div>
+      <div class="champ" data-mienne hidden><label for="texte-grammaire">Votre grammaire, une règle par ligne. L’axiome est la première.</label><textarea id="texte-grammaire" rows="5" spellcheck="false" autocapitalize="off"></textarea></div>
+      <p class="msg" role="alert"></p>
+    </div>
+    <div class="scene g-2">
+      <div><p class="titre">Grammaire donnée</p><pre class="gram" data-avant></pre></div>
+      <div><p class="titre">Grammaire prête pour l’analyse</p><pre class="gram" data-apres></pre></div>
+    </div>
+  </div>
+
+  <h3 id="preparer">Préparer la grammaire</h3>
+  <div class="duo">
+    <div>
+      <h4>1. Enlever la récursivité à gauche</h4>
+      <p>Une règle est récursive à gauche quand <var>A</var> revient <b>en premier</b> à droite de la flèche. Un analyseur descendant tournerait sans fin : pour reconnaître <var>A</var>, il faudrait d’abord reconnaître <var>A</var>.</p>
+      <div class="cle"><pre class="gram">A → A α | β</pre><p>devient</p><pre class="gram">A → β A'
+A' → α A' | ε</pre></div>
+      <p>Avec plusieurs règles, chaque β reçoit <var>A'</var> à sa fin, et chaque α aussi.</p>
+      <p class="piege"><b>Piège.</b> <var>S</var> → <var>NP</var> <samp>+</samp> <var>S</var> est récursive à <b>droite</b> : <var>S</var> est à la fin. On n’y touche pas.</p>
+    </div>
+    <div id="factoriser">
+      <h4>2. Factoriser</h4>
+      <p>Si deux règles de <var>A</var> commencent pareil, un seul symbole d’avance ne permet pas de choisir. On écrit le début commun une fois, et on repousse le choix.</p>
+      <div class="cle"><pre class="gram">A → α β1 | α β2</pre><p>devient</p><pre class="gram">A → α A'
+A' → β1 | β2</pre></div>
+      <p>Si une des règles s’arrête juste après α, son reste est ε.</p>
+      <p>Exemple du cours, le si avec ou sans else :</p>
+      <pre class="gram" data-nt="Expb">I → If ( Expb ) Then I | If ( Expb ) Then I else I</pre>
+      <p>devient</p>
+      <pre class="gram" data-nt="Expb">I → If ( Expb ) Then I S
+S → else I | ε</pre>
+    </div>
+  </div>
+  <div class="labo" id="labo-preparer">
+    <header><h4>Transformer la grammaire</h4><p data-nom></p></header>
+    <div class="scene g-2">
+      <div><p class="titre">Avant</p><pre class="gram" data-avant></pre></div>
+      <div><p class="titre">Après</p><pre class="gram" data-apres></pre></div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+
+  <h3 id="premier">Premier et Suivant</h3>
+  <p class="cle"><b>Premier(<var>A</var>)</b> : par quel terminal peut commencer un <var>A</var> ?<br><b>Suivant(<var>A</var>)</b> : quel terminal peut venir juste après un <var>A</var> ?</p>
+  <div class="duo">
+    <div>
+      <h4>Premier, trois règles</h4>
+      <ol>
+        <li>Premier d’un terminal, c’est lui-même.</li>
+        <li>Si <var>A</var> → ε existe, ajouter ε.</li>
+        <li>Si <var>A</var> → <var>Y1</var> <var>Y2</var>…, ajouter Premier(<var>Y1</var>) sans ε. Si <var>Y1</var> peut donner ε, continuer avec <var>Y2</var>, et ainsi de suite. Si tous peuvent donner ε, ajouter ε.</li>
+      </ol>
+    </div>
+    <div>
+      <h4>Suivant, trois règles</h4>
+      <ol>
+        <li>Mettre <samp>$</samp> dans Suivant(axiome).</li>
+        <li>Si <var>A</var> → α <var>B</var> β, ajouter Premier(β) sans ε à Suivant(<var>B</var>).</li>
+        <li>Si <var>A</var> → α <var>B</var>, ou si β peut donner ε, ajouter Suivant(<var>A</var>) à Suivant(<var>B</var>).</li>
+      </ol>
+      <p class="piege"><b>Pièges.</b> ε n’est <b>jamais</b> dans un Suivant. Pour Premier(<var>A</var>), on regarde les règles <b>de</b> <var>A</var>. Pour Suivant(<var>A</var>), on cherche <var>A</var> <b>à droite</b> des flèches, dans toute la grammaire. On recommence jusqu’à ce que plus rien ne change.</p>
+    </div>
+  </div>
+  <figure class="video large" data-video="3-premier-suivant"><video controls playsinline preload="none" width="1920" height="1080" poster="videos/3-premier-suivant.jpg" src="videos/3-premier-suivant.mp4"></video><figcaption>Vidéo : Premier et Suivant, calculés à la main.</figcaption></figure>
+  <div class="labo" id="labo-ensembles">
+    <header><h4>Calculer les ensembles</h4><p data-nom></p></header>
+    <div class="reglages"><div class="boutons" data-mode></div></div>
+    <div class="scene g-gt" data-pas>
+      <div><p class="titre">Règles</p><pre class="gram" data-regles></pre></div>
+      <div class="scroll"><table class="ens"><thead><tr><th></th><th>Premier</th><th>Suivant</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div data-lecteur></div>
+    <div class="scene" data-exo hidden></div>
+  </div>
+
+  <h3 id="table">La table d’analyse</h3>
+  <div class="duo">
+    <div>
+      <p>La table M a une ligne par non-terminal et une colonne par terminal, plus <samp>$</samp>. La case M[<var>A</var>, <samp>a</samp>] répond à la question : « j’attends un <var>A</var>, je lis <samp>a</samp>, quelle règle j’utilise ? »</p>
+      <div class="cle">
+        <p><b>Pour chaque règle <var>A</var> → α :</b></p>
+        <ol>
+          <li>l’écrire dans M[<var>A</var>, <samp>a</samp>] pour chaque <samp>a</samp> de Premier(α) ;</li>
+          <li>si α peut donner ε, l’écrire aussi dans M[<var>A</var>, <samp>b</samp>] pour chaque <samp>b</samp> de Suivant(<var>A</var>), <samp>$</samp> compris.</li>
+        </ol>
+        <p><b>À la fin :</b> écrire Sync dans les cases encore vides sous Suivant(<var>A</var>).</p>
+      </div>
+    </div>
+    <div>
+      <h4>LL(1) : une règle par case, pas plus</h4>
+      <p>Une grammaire est <b>LL(1)</b> si aucune case de sa table ne contient deux règles.</p>
+      <ul>
+        <li>premier <b>L</b> : on lit l’entrée de gauche à droite (Left to right) ;</li>
+        <li>deuxième <b>L</b> : on fait une dérivation gauche (Leftmost derivation) ;</li>
+        <li><b>1</b> : un seul symbole d’avance.</li>
+      </ul>
+      <p>Pour justifier « la grammaire n’est pas ambiguë », le corrigé du TD écrit : aucune case de la table n’est définie de façon multiple. Le contre-exemple du cours est le <a href="#labo-grammaire" data-va="gram:sinon">sinon</a> : M[<var>S'</var>, <samp>e</samp>] contient deux règles.</p>
+    </div>
+  </div>
+  <div class="labo" id="labo-table">
+    <header><h4>Remplir la table</h4><p data-nom></p></header>
+    <div class="reglages"><div class="boutons" data-mode></div></div>
+    <div class="scene" data-pas><div class="scroll" data-table></div></div>
+    <div data-lecteur></div>
+    <div class="scene" data-exo hidden></div>
+    <p class="verdict" aria-live="polite"></p>
+  </div>
+
+  <h3 id="pile">Analyser un mot avec la pile</h3>
+  <div class="duo">
+    <div>
+      <p>Au départ, la pile contient <samp>$</samp> puis l’axiome au sommet. L’entrée contient le mot, puis <samp>$</samp>. À chaque étape on compare le <b>sommet</b> X et le <b>symbole lu</b> <samp>a</samp> :</p>
+      <ul>
+        <li><b>X est un terminal égal à <samp>a</samp></b> : on dépile X et on avance.</li>
+        <li><b>X est un non-terminal</b> : on lit la case M[X, <samp>a</samp>]. On dépile X et on empile la partie droite <b>à l’envers</b>, pour que son premier symbole arrive au sommet.</li>
+        <li><b>Il ne reste que <samp>$</samp></b> des deux côtés : le mot est accepté.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="cle">Sur la copie, on fait trois colonnes : <b>Pile</b> (sommet à droite), <b>Entrée</b>, <b>Action</b>. La règle s’écrit sur la ligne où son effet est visible.</p>
+    </div>
+  </div>
+  <figure class="video large" data-video="4-pile"><video controls playsinline preload="none" width="1920" height="1080" poster="videos/4-pile.jpg" src="videos/4-pile.mp4"></video><figcaption>Vidéo : la table et la pile au travail, sur un mot juste puis sur un mot faux.</figcaption></figure>
+  <div class="labo" id="labo-pile">
+    <header><h4>La pile au travail</h4><p data-nom></p></header>
+    <div class="reglages">
+      <div class="champ"><label for="mot-pile">Mot à analyser, un espace entre les unités</label><input type="text" id="mot-pile" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+      <div class="boutons" data-mots></div>
+      <p class="msg" role="alert"></p>
+    </div>
+    <div class="scene g-pile">
+      <div><p class="titre">Entrée</p><div class="ruban" data-ruban></div></div>
+      <div><p class="titre">Pile</p><div class="pile" data-pile></div></div>
+      <div class="scroll" data-table></div>
+      <div style="grid-column:1/-1"><p class="titre">À écrire sur la copie</p><div class="h-trace" data-suivi><table class="trace"><thead><tr><th>Pile</th><th>Entrée</th><th>Action</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+
+  <h3 id="reparer">Quand le mot est faux, on répare et on continue</h3>
+  <p>Le but est de donner toutes les erreurs en une seule compilation. Il y a une erreur dans deux cas : le sommet est un terminal différent du symbole lu, ou la case de la table est vide ou contient Sync.</p>
+  <div class="scroll large">
+  <table class="stack">
+    <thead><tr><th>Situation</th><th>Réparation</th><th>Message</th></tr></thead>
+    <tbody>
+      <tr><td>Le sommet est le terminal <samp>t</samp>, on lit autre chose</td><td><b>Dépiler <samp>t</samp></b>, comme s’il avait été là</td><td>« t manquant »</td></tr>
+      <tr><td>La case M[<var>A</var>, <samp>a</samp>] est <b>vide</b></td><td><b>Sauter <samp>a</samp></b> dans l’entrée, garder la pile</td><td>« a mal inséré »</td></tr>
+      <tr><td>La case contient <b>Sync</b>, au milieu de l’analyse</td><td><b>Dépiler <var>A</var></b> et continuer avec ce qui suit</td><td>« A mal formé »</td></tr>
+      <tr><td>La case contient <b>Sync</b>, au tout début</td><td><b>Sauter jusqu’à Premier(<var>A</var>)</b>, car dépiler l’axiome viderait la pile</td><td>« a mal inséré »</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Pourquoi Sync est-il sous les Suivant ? Si on attend un <var>A</var> raté et qu’on lit un symbole qui vient normalement <b>après</b> <var>A</var>, on peut abandonner <var>A</var> et reprendre au bon endroit : on se resynchronise.</p>
+
+  <h3 id="recursif">La version récursive : une procédure par non-terminal</h3>
+  <div class="duo">
+    <div>
+      <p>On peut remplacer la pile par des appels de procédures. La recette :</p>
+      <ul>
+        <li>une procédure par non-terminal ;</li>
+        <li>un <b>non-terminal</b> dans la règle devient un <b>appel</b> ;</li>
+        <li>un <b>terminal</b> <samp>t</samp> devient <code>accepter(t)</code> ;</li>
+        <li>pour choisir la règle, on regarde si <code>symbole</code> est dans Premier de la partie droite ;</li>
+        <li>s’il y a une règle ε, on ne fait rien. Sinon, <code>erreur()</code>.</li>
+      </ul>
+    </div>
+    <div>
+      <pre class="listing"><span class="l">Procédure accepter(t)</span><span class="l">  Si symbole = t alors</span><span class="l">    symbole := symbole_suivant()</span><span class="l">  Sinon erreur()</span><span class="l">Fin</span></pre>
+      <p><code>accepter</code> vérifie le terminal attendu et demande l’unité suivante à l’analyseur lexical. Pour lancer l’analyse : lire la première unité, appeler la procédure de l’axiome, puis vérifier qu’on est à la fin.</p>
+    </div>
+  </div>
+  <div class="labo" id="labo-recursif">
+    <header><h4>L’analyseur récursif</h4><p data-nom></p></header>
+    <div class="reglages">
+      <div class="champ"><label for="mot-recursif">Mot à analyser</label><input type="text" id="mot-recursif" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+      <div class="boutons" data-mots></div>
+      <p class="msg" role="alert"></p>
+    </div>
+    <div class="scene g-auto">
+      <div class="ruban" data-ruban></div>
+      <pre class="listing h-code" data-code></pre>
+      <div><p class="titre">Appels en cours, le dernier est en haut</p><div class="pile" data-appels></div></div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+  <div class="bloc">
+    <p>Récupération sur erreur en version récursive, exemple du cours pour <var>F</var> → <samp>id</samp> | <samp>(</samp> <var>E</var> <samp>)</samp>. La variable i vaut 1 tant qu’on est au début de l’analyse.</p>
+    <pre class="listing"><span class="l">Procédure F()</span><span class="l">  Si symbole = id alors accepter(id)</span><span class="l">  Sinon si symbole = ( alors accepter(() ; E() ; accepter())</span><span class="l">  Sinon si i = 1 alors                         <span class="com">au début : sauter jusqu’à Premier(F)</span></span><span class="l">    Répéter symbole := symbole_suivant() jusqu’à symbole ∈ {id, (, EOF}</span><span class="l">    Si symbole ∈ {id, (} alors F()</span><span class="l">  Sinon                                        <span class="com">au milieu : sauter jusqu’à Suivant(F)</span></span><span class="l">    Tant que symbole ∉ {+, *, ), EOF} faire symbole := symbole_suivant()</span><span class="l">    Message(« F mal formé »)</span><span class="l">Fin</span></pre>
+    <p class="petit">La diapositive écrit « Répéter… jusqu’à » pour la deuxième boucle. Avec « Tant que », on ne saute rien si on lit déjà un Suivant de F, ce qui est le comportement voulu.</p>
+  </div>
+</section>
+
+<!-- ==================== TRADUCTION ==================== -->
+<section class="page" id="traduction">
+  <h2>On traduit pendant qu’on analyse</h2>
+  <p class="ref">Chapitre « Compilateur en une seule passe » des diapositives</p>
+  <div class="duo">
+    <div>
+      <p>Un compilateur <b>en une seule passe</b> lit le fichier source une seule fois. L’analyseur lexical est le <b>producteur</b> : il fabrique une unité avec ses attributs. Le traducteur est le <b>consommateur</b> : il l’utilise, puis demande la suivante.</p>
+      <p>La <b>traduction dirigée par la syntaxe</b> réunit l’analyseur syntaxique et le générateur de code. On traduit en suivant les règles de la grammaire. Il y a deux façons de l’écrire.</p>
+    </div>
+    <div>
+      <h4>La notation postfixée sert d’exemple</h4>
+      <p>L’opérateur passe <b>après</b> ses deux opérandes, et les parenthèses disparaissent. <code>(5+9)*2</code> devient <code class="sort">5 9 + 2 *</code>. Une constante ou une variable ne change pas.</p>
+    </div>
+  </div>
+  <div class="scroll large">
+  <table>
+    <thead><tr><th>Définition dirigée par la syntaxe (DDS)</th><th>Schéma de traduction</th></tr></thead>
+    <tbody>
+      <tr><td>Chaque non-terminal porte un <b>attribut</b> t. À côté de chaque règle, on écrit comment calculer t. Le signe || colle deux morceaux.</td><td>On glisse des <b>actions</b> { } <b>dans</b> la partie droite de la règle. On les exécute en parcourant l’arbre de gauche à droite.</td></tr>
+      <tr><td><pre class="gram">Exp → Exp1 + Exp2  { Exp.t := Exp1.t || Exp2.t || + }
+Exp → Exp1 * Exp2  { Exp.t := Exp1.t || Exp2.t || * }
+Exp → ( Exp1 )     { Exp.t := Exp1.t }
+Exp → 5            { Exp.t := 5 }</pre></td><td><pre class="gram">Exp → Exp1 + Exp2  { Imprimer(+) }
+Exp → Exp1 * Exp2  { Imprimer(*) }
+Exp → ( Exp1 )
+Exp → 5            { Imprimer(5) }</pre></td></tr>
+      <tr><td>Le résultat est l’attribut de la <b>racine</b>.</td><td>Le résultat est la suite de <b>ce qu’on a imprimé</b>.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="labo" id="labo-postfixe">
+    <header><h4>D’une expression à sa forme postfixée</h4><p>Le même arbre, lu avec les deux méthodes.</p></header>
+    <div class="reglages">
+      <div class="boutons" data-mode></div>
+      <div class="champ"><label for="expression">Expression</label><input type="text" id="expression" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+      <div class="boutons" data-choix></div>
+      <p class="msg" role="alert"></p>
+    </div>
+    <div class="scene">
+      <div class="scroll" data-arbre></div>
+      <p class="titre" style="font-size:19px;margin:0"><span data-quoi></span> <span class="act" data-sortie></span></p>
+    </div>
+    <div data-lecteur></div>
+  </div>
+</section>
+
+<!-- ==================== SÉMANTIQUE ==================== -->
+<section class="page" id="semantique">
+  <h2>L’analyse sémantique vérifie le sens</h2>
+  <p class="ref">Chapitre IV des diapositives, question 1 de l’exercice 2</p>
+  <div class="duo">
+    <div>
+      <p>La phrase est bien construite, mais a-t-elle un sens ? <code>a := b;</code> est correct pour la grammaire. Si <code>a</code> est entier et <code>b</code> réel, c’est quand même faux.</p>
+      <p>L’outil principal est le <b>contrôle de type</b>. On calcule le type de chaque expression en remontant dans l’arbre, à partir de la table des symboles.</p>
+      <div class="cle">
+        <p>Une <b>expression</b> a un type : entier, réel, caractère, booléen, ou erreur_de_type.</p>
+        <p>Une <b>instruction</b> correcte a le type <b>vide</b>. Sinon, elle a le type <b>erreur_de_type</b>.</p>
+      </div>
+    </div>
+    <div>
+      <p>Les constructeurs fabriquent de nouveaux types :</p>
+      <table>
+        <thead><tr><th>Déclaration</th><th>Expression de type</th></tr></thead>
+        <tbody>
+          <tr><td><code>array[1..10] of integer</code></td><td>tableau(1..10, integer)</td></tr>
+          <tr><td>deux types côte à côte</td><td>T1 × T2 (produit)</td></tr>
+          <tr><td>un enregistrement <code>record</code></td><td>structure((adresse × integer), (lexème × tableau(1..15, char)))</td></tr>
+          <tr><td><code>^T</code></td><td>pointeur(T)</td></tr>
+          <tr><td><code>fonction f(a, b : char) : ^char</code></td><td>char × char → pointeur(char)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3 id="regles-types">Les règles sémantiques à savoir écrire</h3>
+  <p>On prend chaque règle de la grammaire, et on écrit à côté comment calculer le type de la partie gauche. Trois fonctions aident : <code>ajouter_type(id.entrée, type)</code> range un type dans la table, <code>chercher_type(id.entrée)</code> le relit, et <code>compatible(v, e)</code> dit si une valeur de type e peut entrer dans une variable de type v.</p>
+  <div class="scroll large">
+  <table class="stack">
+    <thead><tr><th>Règle</th><th>Action</th></tr></thead>
+    <tbody>
+      <tr><td><pre class="gram" data-nt="T">D → Var id : T ;</pre></td><td><code class="act">{ ajouter_type(id.entrée, T.type) }</code></td></tr>
+      <tr><td><pre class="gram">T → entier</pre></td><td><code class="act">{ T.type := entier }</code>, pareil pour réel, caractère, booléen</td></tr>
+      <tr><td><pre class="gram">T → tableau [ nb ] de T1</pre></td><td><code class="act">{ T.type := tableau(1..nb.val, T1.type) }</code></td></tr>
+      <tr><td><pre class="gram">T → ^ T1</pre></td><td><code class="act">{ T.type := pointeur(T1.type) }</code></td></tr>
+      <tr><td><pre class="gram">E → nb</pre></td><td><code class="act">{ E.type := entier }</code></td></tr>
+      <tr><td><pre class="gram">E → id</pre></td><td><code class="act">{ E.type := chercher_type(id.entrée) }</code></td></tr>
+      <tr><td><pre class="gram">E → E1 mod E2</pre></td><td><code class="act">{ E.type := si E1.type = entier et E2.type = entier alors entier sinon erreur_de_type }</code></td></tr>
+      <tr><td><pre class="gram">E → E1 opa E2</pre></td><td><code class="act">{ E.type := si les deux sont entiers alors entier, sinon si les deux sont entier ou réel alors réel, sinon erreur_de_type }</code></td></tr>
+      <tr><td><pre class="gram">E → E1 [ E2 ]</pre></td><td><code class="act">{ E.type := si E2.type = entier et E1.type = tableau(I, T) alors T sinon erreur_de_type }</code></td></tr>
+      <tr><td><pre class="gram" data-nt="E">B → E1 opr E2</pre></td><td><code class="act">{ B.type := si E1.type ≠ erreur_de_type et E2.type ≠ erreur_de_type alors booléen sinon erreur_de_type }</code></td></tr>
+      <tr><td><pre class="gram">B → B1 et B2</pre></td><td><code class="act">{ B.type := si B1.type = booléen et B2.type = booléen alors booléen sinon erreur_de_type }</code>, pareil pour ou</td></tr>
+      <tr><td><pre class="gram">B → non B1</pre></td><td><code class="act">{ B.type := B1.type }</code></td></tr>
+      <tr><td><pre class="gram" data-nt="E">I → id := E ;</pre></td><td><code class="act">{ I.type := si compatible(chercher_type(id.entrée), E.type) alors vide sinon erreur_de_type }</code></td></tr>
+      <tr><td><pre class="gram" data-nt="B">I → si B alors I1</pre></td><td><code class="act">{ I.type := si B.type = booléen alors I1.type sinon erreur_de_type }</code></td></tr>
+      <tr><td><pre class="gram" data-nt="B">I → si B alors I1 sinon I2</pre></td><td><code class="act">{ I.type := si B.type = booléen et I1.type = vide alors I2.type sinon erreur_de_type }</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="duo">
+    <div>
+      <h4>Qu’est-ce qui est compatible ?</h4>
+      <table>
+        <thead><tr><th>Variable</th><th>Valeur entière</th><th>Valeur réelle</th></tr></thead>
+        <tbody><tr><th scope="row">entier</th><td>oui</td><td><b>non</b></td></tr><tr><th scope="row">réel</th><td>oui, convertie</td><td>oui</td></tr></tbody>
+      </table>
+      <p>Une variable non déclarée a le type erreur_de_type, et <b>l’erreur remonte</b> : l’expression, puis l’instruction, deviennent erreur_de_type.</p>
+    </div>
+    <div>
+      <h4>Dans l’analyseur récursif</h4>
+      <p>La procédure rend le type dans un paramètre :</p>
+      <pre class="listing"><span class="l">Procédure I(t1)</span><span class="l">  Si symbole.UL = id alors</span><span class="l">    num := symbole.Att</span><span class="l">    accepter(id) ; accepter(:=) ; E(t) ; accepter(;)</span><span class="l">    Si compatible(table[num].type, t) alors t1 := vide</span><span class="l">    Sinon t1 := erreur_de_type</span><span class="l">          écrire(instruction erronée)</span><span class="l">Fin</span></pre>
+    </div>
+  </div>
+  <div class="labo" id="types">
+    <header><h4>Contrôler les types</h4><p>L’analyseur remplit la table, puis vérifie chaque instruction.</p></header>
+    <div class="reglages">
+      <div class="boutons" data-choix></div>
+      <div class="champ" data-edition hidden><label for="programme-types">Votre programme</label><textarea id="programme-types" rows="8" spellcheck="false" autocapitalize="off"></textarea></div>
+      <p class="msg" role="alert"></p>
+    </div>
+    <div class="scene g-2">
+      <pre class="listing" data-source></pre>
+      <div>
+        <table data-table><thead><tr><th>N°</th><th>Lexème</th><th>Type</th></tr></thead><tbody></tbody></table>
+        <p class="titre" style="margin-top:16px">Règle utilisée</p>
+        <p class="act" data-regle style="margin:0;font-size:15.5px;min-height:4.8em"></p>
+        <p class="titre" style="margin-top:12px">Type obtenu : <span class="act" data-type></span></p>
+      </div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+</section>
+
+<!-- ==================== MACHINE À PILE ==================== -->
+<section class="page" id="machine">
+  <h2>Le code pour machine à pile fait un petit pas à la fois</h2>
+  <p class="ref">Chapitre V des diapositives, questions 2 et 3 de l’exercice 2</p>
+  <div class="duo">
+    <div>
+      <p>La <b>machine abstraite à pile</b> est une machine imaginaire, très simple. La partie frontale produit du code pour elle, et la partie terminale le traduit ensuite pour la vraie machine. Elle a trois zones :</p>
+      <ul>
+        <li>les <b>instructions</b>, avec le compteur ordinal <b>CO</b> qui montre la prochaine ;</li>
+        <li>les <b>données</b>, où sont rangées les variables ;</li>
+        <li>la <b>pile</b>, où se font tous les calculs.</li>
+      </ul>
+    </div>
+    <div>
+      <p>Une expression se traduit en suivant sa <b>forme postfixée</b>. L’expression <code>(1+3)*5</code> s’écrit <code class="uni">1 3 + 5 *</code>, puis on la lit de gauche à droite :</p>
+      <table>
+        <thead><tr><th>On lit</th><th>Instruction</th><th>Pile après, sommet à droite</th></tr></thead>
+        <tbody>
+          <tr><td><code>1</code></td><td><code class="sort">Empiler 1</code></td><td><code>1</code></td></tr>
+          <tr><td><code>3</code></td><td><code class="sort">Empiler 3</code></td><td><code>1 3</code></td></tr>
+          <tr><td><code>+</code></td><td><code class="sort">+</code></td><td><code>4</code></td></tr>
+          <tr><td><code>5</code></td><td><code class="sort">Empiler 5</code></td><td><code>4 5</code></td></tr>
+          <tr><td><code>*</code></td><td><code class="sort">*</code></td><td><code>20</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <figure class="video large" data-video="5-machine"><video controls playsinline preload="none" width="1920" height="1080" poster="videos/5-machine.jpg" src="videos/5-machine.mp4"></video><figcaption>Vidéo : la boucle de l’examen, traduite puis exécutée.</figcaption></figure>
+
+  <h3>Valeur-g et valeur-d : l’adresse ou le contenu</h3>
+  <p>Dans <code>i := i + 1</code>, le nom <code>i</code> a deux sens. À <b>gauche</b>, on veut savoir où ranger : c’est la valeur-g, une <b>adresse</b>. À <b>droite</b>, on veut le nombre : c’est la valeur-d, un <b>contenu</b>.</p>
+  <div class="scroll large">
+  <table class="stack">
+    <thead><tr><th>Instruction</th><th>Ce qu’elle fait</th></tr></thead>
+    <tbody>
+      <tr><td><code class="sort">Empiler v</code></td><td>met la constante v sur la pile</td></tr>
+      <tr><td><code class="sort">Valeurd l</code></td><td>met sur la pile le <b>contenu</b> de la variable l</td></tr>
+      <tr><td><code class="sort">Valeurg l</code></td><td>met sur la pile l’<b>adresse</b> de la variable l</td></tr>
+      <tr><td><code class="sort">:=</code></td><td>range la valeur du sommet à l’adresse qui est juste en dessous, puis dépile les deux</td></tr>
+      <tr><td><code class="sort">Dépiler</code></td><td>enlève le sommet</td></tr>
+      <tr><td><code class="sort">Copier</code></td><td>empile une copie du sommet</td></tr>
+      <tr><td><code class="sort">+ - * /</code></td><td>dépile deux valeurs, empile le résultat (sous-sommet opérateur sommet)</td></tr>
+      <tr><td><code class="sort">Comparer-si-sup</code>, <code class="sort">-inf</code>, <code class="sort">-égal</code></td><td>dépile deux valeurs, empile 1 si le sous-sommet est supérieur (inférieur, égal) au sommet, sinon 0</td></tr>
+      <tr><td><code class="sort">Etiq L</code></td><td>ne fait rien : c’est un repère nommé L</td></tr>
+      <tr><td><code class="sort">Aller à L</code></td><td>continue à l’étiquette L</td></tr>
+      <tr><td><code class="sort">Aller-si-faux L</code></td><td>dépile ; si c’était 0, continue à L</td></tr>
+      <tr><td><code class="sort">Aller-si-vrai L</code></td><td>dépile ; si ce n’était pas 0, continue à L</td></tr>
+      <tr><td><code class="sort">Halte</code></td><td>arrête l’exécution</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="petit">Le tableau du cours ne contient pas et, ou, non. Le corrigé du TD les émet quand même comme des instructions : elles dépilent des booléens et empilent 0 ou 1.</p>
+
+  <h3 id="patrons">Un patron par instruction</h3>
+  <p>Il suffit de recopier le patron et de remplacer les morceaux en italique par leur propre traduction.</p>
+  <div class="patrons" id="liste-patrons"></div>
+  <p class="piege"><b>À retenir.</b> « Tant que » teste en haut et sort si c’est faux. « Répéter » teste en bas et remonte si c’est faux : une seule étiquette suffit. Dans « selon », Copier garde la valeur de V, car la comparaison la consomme, et Dépiler l’enlève une fois le cas trouvé.</p>
+
+  <div class="labo" id="executer">
+    <header><h4>Traduire, puis exécuter</h4><p>Le morceau de programme qui a produit l’instruction est surligné.</p></header>
+    <div class="reglages">
+      <div class="boutons" data-choix></div>
+      <div class="champ" data-edition hidden><label for="programme-machine">Votre programme</label><textarea id="programme-machine" rows="8" spellcheck="false" autocapitalize="off"></textarea></div>
+      <div class="champ"><label for="memoire-depart">Valeurs de départ des variables, par exemple a=2 m=3.5</label><input type="text" id="memoire-depart" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+      <div class="boutons" data-mode></div>
+      <p class="msg" role="alert"></p>
+    </div>
+    <div class="scene g-map">
+      <div><p class="titre">Programme</p><pre class="listing" data-source></pre></div>
+      <div><p class="titre">Code pour machine à pile</p><pre class="listing h-map" data-code></pre></div>
+      <div>
+        <p class="titre">Pile</p><div class="pile" data-pile></div>
+        <p class="titre" style="margin-top:14px">Données</p><table class="memoire"><tbody></tbody></table>
+      </div>
+    </div>
+    <div data-lecteur></div>
+  </div>
+
+  <h3 id="traducteur">Écrire le traducteur</h3>
+  <div class="duo">
+    <div>
+      <p>Deux fonctions suffisent :</p>
+      <ul>
+        <li><code>Emettre(…)</code> écrit une instruction dans le fichier résultat ;</li>
+        <li><code>créer_Etiq()</code> rend un numéro nouveau à chaque appel, pour que deux boucles n’aient jamais la même étiquette.</li>
+      </ul>
+      <p>Pour écrire le code C, on part de l’analyseur récursif, et on ajoute les <code>printf</code> à l’endroit exact où le schéma met les actions.</p>
+      <p class="piege"><b>Piège.</b> Dans <code>I → id := E ;</code>, il faut émettre <code>Valeurg</code> <b>avant</b> d’appeler <code>accepter(id)</code>. Après, <code>symbole</code> contient déjà l’unité suivante et l’attribut est perdu.</p>
+    </div>
+    <div>
+      <p>Pour respecter les priorités, le cours découpe les expressions en trois niveaux. La multiplication est plus bas dans l’arbre, donc faite avant.</p>
+      <pre class="gram">Exp → Exp1 + Terme        { Emettre(+) }
+Exp → Exp1 - Terme        { Emettre(-) }
+Exp → Terme
+Terme → Terme1 * Facteur  { Emettre(*) }
+Terme → Terme1 / Facteur  { Emettre(/) }
+Terme → Facteur
+Facteur → nb              { Emettre(Empiler nb.val) }
+Facteur → id              { Emettre(Valeurd id.entrée) }
+Facteur → ( Exp )</pre>
+    </div>
+  </div>
+  <div class="scroll large">
+  <table>
+    <thead><tr><th>Instruction</th><th>Définition dirigée par la syntaxe</th><th>Schéma de traduction</th></tr></thead>
+    <tbody>
+      <tr><td>Affectation</td><td><pre class="gram" data-nt="Exp">Inst → id := Exp
+{ Inst.t := Valeurg id.entrée || Exp.t || := }</pre></td><td><pre class="gram" data-nt="Exp">Inst → id { Emettre(Valeurg id.entrée) }
+       := Exp { Emettre(:=) }</pre></td></tr>
+      <tr><td>Si</td><td><pre class="gram" data-nt="Exp">Inst → Si Exp alors Inst1
+{ sortie := créer_Etiq() ;
+  Inst.t := Exp.t || Aller-si-faux sortie
+         || Inst1.t || Etiq sortie }</pre></td><td><pre class="gram" data-nt="Exp">Inst → Si Exp
+         { sortie := créer_Etiq() ;
+           Emettre(Aller-si-faux sortie) }
+       alors Inst1
+         { Emettre(Etiq sortie) }</pre></td></tr>
+      <tr><td>Tant que</td><td><pre class="gram" data-nt="Exp">Inst → Tant que Exp faire Inst1
+{ test := créer_Etiq() ;
+  sortie := créer_Etiq() ;
+  Inst.t := Etiq test || Exp.t
+         || Aller-si-faux sortie || Inst1.t
+         || Aller à test || Etiq sortie }</pre></td><td><pre class="gram" data-nt="Exp">Inst → Tant que
+         { test := créer_Etiq() ;
+           sortie := créer_Etiq() ;
+           Emettre(Etiq test) }
+       Exp
+         { Emettre(Aller-si-faux sortie) }
+       faire Inst1
+         { Emettre(Aller à test) ;
+           Emettre(Etiq sortie) }</pre></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Le <a href="#code-c">code C complet du traducteur</a> est dans le corrigé de l’examen.</p>
+</section>
+
+<!-- ==================== EXAMEN ==================== -->
+<section class="page" id="examen">
+  <h2>L’examen de janvier 2024, corrigé</h2>
+  <p>Cherchez d’abord sur papier, puis dévoilez la réponse. Il n’y a pas de corrigé officiel dans vos documents : ces réponses ont été vérifiées par programme, mais elles ne sont pas officielles.</p>
+
+  <h3>Exercice 1, 12 points</h3>
+  <pre class="gram" id="gram-examen">S → NP | NP + S
+NP → NPT * NP | NPT
+NPT → ( S ) | 0 | 1 | nb | id</pre>
+
+  <article class="question">
+    <h4>1. Résultat de l’analyseur lexical pour (aa + 1) * (b1+ 10)</h4>
+    <p>Attention, 0 et 1 sont des terminaux à part dans cette grammaire.</p>
+    <details class="rep"><summary></summary>
+      <p class="cle"><samp>( id + 1 ) * ( id + nb )</samp></p>
+      <div class="scroll"><table data-lexemes></table></div>
+      <p>Les espaces disparaissent. <code>1</code> donne l’unité <samp>1</samp>, mais <code>10</code> donne <samp>nb</samp> : il faut lire tout le nombre avant de décider. <a href="#automate" data-va="auto:examen">Le voir dans l’automate</a>.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>2. Dérivation et arbre de ( id + 1 ) * ( nb + id )</h4>
+    <details class="rep"><summary></summary>
+      <div class="duo"><pre class="listing" data-ex-derivation></pre><div class="scroll" data-ex-arbre></div></div>
+      <p>On a obtenu exactement le mot, et les feuilles de l’arbre le redonnent : il est généré par G. <a href="#derivation" data-va="deriv:examen">Le refaire pas à pas</a>.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>3. Éliminer la récursivité à gauche et factoriser</h4>
+    <details class="rep"><summary></summary>
+      <p><b>Récursivité à gauche :</b> il n’y en a pas. Aucun non-terminal ne revient en premier dans sa propre règle. Dans <var>S</var> → <var>NP</var> <samp>+</samp> <var>S</var>, <var>S</var> est à la fin : c’est une récursivité à droite, elle ne gêne pas.</p>
+      <p><b>Factorisation :</b> les deux règles de <var>S</var> commencent par <var>NP</var>, et les deux règles de <var>NP</var> commencent par <var>NPT</var>. On factorise.</p>
+      <div class="cle"><pre class="gram">S → NP S'
+S' → + S | ε
+NP → NPT NP'
+NP' → * NP | ε
+NPT → ( S ) | 0 | 1 | nb | id</pre></div>
+      <p>N’oubliez pas d’écrire G' = (V', T, S, R') avec V' = {<var>S</var>, <var>S'</var>, <var>NP</var>, <var>NP'</var>, <var>NPT</var>}. T et l’axiome ne changent pas. <a href="#labo-preparer" data-va="gram:examen">Voir la transformation</a>.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>4. Premier et Suivant</h4>
+    <details class="rep"><summary></summary>
+      <div class="scroll"><table class="ens" data-ex-ensembles><thead><tr><th></th><th>Premier</th><th>Suivant</th></tr></thead><tbody></tbody></table></div>
+      <ul>
+        <li>Premier : <var>S</var> commence par <var>NP</var>, qui commence par <var>NPT</var>. Les trois ont le même Premier.</li>
+        <li>Suivant(<var>S</var>) : <samp>$</samp> car c’est l’axiome, et <samp>)</samp> à cause de <samp>(</samp> <var>S</var> <samp>)</samp>. <var>S'</var> est à la fin de <var>S</var>, donc il a le même Suivant.</li>
+        <li>Suivant(<var>NP</var>) : <samp>+</samp> car <var>S'</var> vient après, puis Suivant(<var>S</var>) car <var>S'</var> peut donner ε.</li>
+        <li>Suivant(<var>NPT</var>) : <samp>*</samp> car <var>NP'</var> vient après, puis Suivant(<var>NP</var>) car <var>NP'</var> peut donner ε.</li>
+      </ul>
+      <p><a href="#labo-ensembles" data-va="gram:examen">Voir le calcul étape par étape</a>.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>5. Table d’analyse, avec Sync</h4>
+    <details class="rep"><summary></summary>
+      <div class="scroll" data-ex-table></div>
+      <p>Aucune case ne contient deux règles : G' est LL(1). Les cases vides sont des erreurs où on saute le symbole lu. <a href="#labo-table" data-va="gram:examen">Voir la table se remplir</a>.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>6. Analyse de ( id + 1 ) * nb</h4>
+    <details class="rep"><summary></summary>
+      <div class="scroll" data-ex-trace="( id + 1 ) * nb"></div>
+      <p>La pile et l’entrée sont toutes les deux à <samp>$</samp> : <b>le mot est accepté</b>. <a href="#labo-pile" data-va="mot:examen:0">Voir l’animation</a>.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>7. Analyse de W : nb + * ) + id, avec récupération sur erreur</h4>
+    <details class="rep"><summary></summary>
+      <div class="scroll" data-ex-trace="nb + * ) + id"></div>
+      <p>Trois erreurs, et <b>le mot est refusé</b> :</p>
+      <ul>
+        <li>M[<var>S</var>, <samp>*</samp>] est vide : <samp>*</samp> est mal inséré, on le saute ;</li>
+        <li>M[<var>S</var>, <samp>)</samp>] = Sync : on dépile <var>S</var>, « S mal formé » ;</li>
+        <li>la pile ne contient plus que <samp>$</samp> alors qu’il reste <samp>) + id</samp> en entrée.</li>
+      </ul>
+      <p>Variante défendable : après <samp>+</samp>, on peut choisir de sauter jusqu’à Premier(<var>S</var>), comme au début de l’analyse. On saute alors <samp>* ) +</samp> et on finit avec <samp>id</samp>. Le mot est refusé dans les deux cas. L’important est <b>d’écrire quelle règle on applique</b>. <a href="#labo-pile" data-va="mot:examen:1">Voir l’animation</a>.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>8. Automate fini et pseudo-code de l’analyseur lexical</h4>
+    <details class="rep"><summary></summary>
+      <div class="duo">
+        <div class="scroll" data-ex-auto></div>
+        <pre class="listing" data-ex-code></pre>
+      </div>
+      <p>0 et 1 sont aussi des nombres : le plus simple est de lire tout le nombre, puis de regarder si c’est « 0 » ou « 1 ». <a href="#automate" data-va="auto:examen">Le faire tourner</a>.</p>
+    </details>
+  </article>
+
+  <h3>Exercice 2, 8 points</h3>
+  <pre class="gram" data-nt="B E">L_I → I | I L_I
+I → Répéter L_I Jusqu'à B ; | id = E ;
+B → E opr E | non B | B et B | B ou B
+E → nb | id | E opa E | ( E )</pre>
+
+  <article class="question">
+    <h4>1. Analyseur sémantique : ajouter les règles sémantiques</h4>
+    <details class="rep"><summary></summary>
+      <div class="scroll"><pre class="gram" data-nt="B E I L_I">L_I → I               { L_I.type := I.type }
+L_I → I L_I1          { L_I.type := si I.type = vide alors L_I1.type sinon erreur_de_type }
+I → Répéter L_I Jusqu'à B ;
+                      { I.type := si B.type = booléen alors L_I.type sinon erreur_de_type }
+I → id = E ;          { I.type := si compatible(chercher_type(id.entrée), E.type) alors vide sinon erreur_de_type }
+B → E1 opr E2         { B.type := si E1.type ≠ erreur_de_type et E2.type ≠ erreur_de_type
+                                  alors booléen sinon erreur_de_type }
+B → non B1            { B.type := B1.type }
+B → B1 et B2          { B.type := si B1.type = booléen et B2.type = booléen alors booléen sinon erreur_de_type }
+B → B1 ou B2          { B.type := si B1.type = booléen et B2.type = booléen alors booléen sinon erreur_de_type }
+E → nb                { E.type := entier }
+E → id                { E.type := chercher_type(id.entrée) }
+E → E1 opa E2         { E.type := si E1.type = entier et E2.type = entier alors entier
+                                  sinon si E1.type ∈ {entier, réel} et E2.type ∈ {entier, réel} alors réel
+                                  sinon erreur_de_type }
+E → ( E1 )            { E.type := E1.type }</pre></div>
+      <p>La seule règle nouvelle par rapport au TD est celle de « Répéter ». Elle ressemble à celle de « si » : la condition doit être booléenne, et le corps doit être correct.</p>
+    </details>
+  </article>
+
+  <article class="question">
+    <h4>2. Traduire le programme en code pour machine à pile</h4>
+    <pre class="listing"><span class="l">a = 1 ;</span><span class="l">b = 3 ;</span><span class="l">Répéter</span><span class="l">  a = a + 1 ;</span><span class="l">  b = b * a ;</span><span class="l">Jusqu’à (a == 10) ;</span></pre>
+    <details class="rep"><summary></summary>
+      <div data-ex-map></div>
+      <p>À la fin, a vaut 10 et b vaut 10 886 400. <a href="#executer" data-va="map:examen">Exécuter ce code</a>.</p>
+      <p class="petit">Le mot écrit la condition entre parenthèses, alors que la grammaire n’a pas de règle <var>B</var> → <samp>(</samp> <var>B</var> <samp>)</samp>. On traduit la condition sans s’arrêter à ce détail.</p>
+    </details>
+  </article>
+
+  <article class="question" id="code-c">
+    <h4>3. Traducteur : schéma de traduction, puis code C</h4>
+    <details class="rep"><summary></summary>
+      <p><b>Le schéma de traduction.</b> Les actions sont à leur place dans la règle.</p>
+      <div class="scroll"><pre class="gram" data-nt="B E I L_I">L_I → I L_I | I
+I → Répéter           { debut := créer_Etiq() ; Emettre(Etiq debut) }
+      L_I Jusqu'à B ; { Emettre(Aller-si-faux debut) }
+I → id                { Emettre(Valeurg id.entrée) }
+      = E ;           { Emettre(:=) }
+B → E1 opr E2         { Emettre(Comparer-si-sup, -inf ou -égal, selon opr) }
+B → non B1            { Emettre(non) }
+B → B1 et B2          { Emettre(et) }
+B → B1 ou B2          { Emettre(ou) }
+E → nb                { Emettre(Empiler nb.val) }
+E → id                { Emettre(Valeurd id.entrée) }
+E → E1 opa E2         { Emettre(opa.val) }
+E → ( E1 )</pre></div>
+      <p><b>Le code C.</b> On garde la même idée, mais <code>B</code> et <code>E</code> sont récursives à gauche dans l’énoncé. On utilise la version découpée <var>E</var>, <var>T</var>, <var>F</var> pour <samp>+ -</samp> puis <samp>* /</samp>, et une boucle <code>while</code>. Ce code a été compilé et testé.</p>
+      <div class="duo">
+        <div>
+          <pre class="listing" data-c>int numEtiq = 0;
+int creer_Etiq() { return ++numEtiq; }
+
+void accepter(int ul) {
+  if (symbole.UL == ul) symbole = AnalLex();
+  else erreur();
+}</pre>
+          <pre class="listing" data-c style="margin-top:14px">void L_I() {            /* L_I -&gt; I L_I | I */
+  I();
+  if (symbole.UL == REPETER || symbole.UL == ID) L_I();
+}
+
+void I() {
+  if (symbole.UL == REPETER) {
+    int debut = creer_Etiq();
+    printf("Etiq %d\n", debut);
+    accepter(REPETER); L_I();
+    accepter(JUSQUA);  B();
+    accepter(PV);
+    printf("Aller-si-faux %d\n", debut);
+  }
+  else if (symbole.UL == ID) {
+    printf("Valeurg %d\n", symbole.Att);
+    accepter(ID); accepter(EGAL); E();
+    accepter(PV);
+    printf(":=\n");
+  }
+  else erreur();
+}</pre>
+          <pre class="listing" data-c style="margin-top:14px">int main() {
+  symbole = AnalLex();      /* première unité */
+  L_I();
+  if (symbole.UL != FIN) erreur();
+  printf("Halte\n");
+  return 0;
+}</pre>
+        </div>
+        <div><pre class="listing" data-c>void B() {              /* B -&gt; C { (et|ou) C } */
+  C();
+  while (symbole.UL == ET || symbole.UL == OU) {
+    int op = symbole.UL;
+    accepter(op); C();
+    printf(op == ET ? "et\n" : "ou\n");
+  }
+}
+
+void C() {              /* C -&gt; non C | E opr E */
+  if (symbole.UL == NON) {
+    accepter(NON); C();
+    printf("non\n");
+  } else {
+    E();
+    if (symbole.UL == OPR) {
+      int op = symbole.Att;
+      accepter(OPR); E();
+      if (op == SUP) printf("Comparer-si-sup\n");
+      if (op == INF) printf("Comparer-si-inf\n");
+      if (op == EGA) printf("Comparer-si-égal\n");
+    }
+  }
+}
+
+void E() {              /* E -&gt; T { (+|-) T } */
+  T();
+  while (symbole.UL == OPA &amp;&amp;
+         (symbole.Att == '+' || symbole.Att == '-')) {
+    int op = symbole.Att;
+    accepter(OPA); T();
+    printf("%c\n", op);
+  }
+}
+
+void T() {              /* T -&gt; F { (*|/) F } */
+  F();
+  while (symbole.UL == OPA &amp;&amp;
+         (symbole.Att == '*' || symbole.Att == '/')) {
+    int op = symbole.Att;
+    accepter(OPA); F();
+    printf("%c\n", op);
+  }
+}
+
+void F() {              /* F -&gt; nb | id | ( B ) */
+  if (symbole.UL == NB) {
+    printf("Empiler %d\n", symbole.Att); accepter(NB);
+  } else if (symbole.UL == ID) {
+    printf("Valeurd %d\n", symbole.Att); accepter(ID);
+  } else if (symbole.UL == PO) {
+    accepter(PO); B(); accepter(PF);
+  } else erreur();
+}</pre></div>
+      </div>
+    </details>
+  </article>
+
+  <h3>Le TD : les réponses laissées à faire</h3>
+  <p>Le corrigé du TD laisse trois réponses « à compléter ». Les voici :</p>
+  <ul>
+    <li>exercice 1, question 7 : <a href="#recursif" data-va="gram:td">l’analyseur récursif de la grammaire « let … in »</a> ;</li>
+    <li>exercice 1, question 8 : <a href="#automate" data-va="auto:td">l’automate du TD et son code C</a> ;</li>
+    <li>exercice 2, question 6 : le code C du « si … alors … sinon », ci-dessous. Le reste (<code>B</code>, <code>E</code>, <code>T</code>, <code>F</code>) est le même que dans l’examen.</li>
+  </ul>
+  <div class="duo">
+    <pre class="listing" data-c>void SiSinon() {       /* si B alors I sinon I */
+  int sinon = creer_Etiq();
+  int sortie = creer_Etiq();
+  accepter(SI);    B();
+  printf("Aller-si-faux %d\n", sinon);
+  accepter(ALORS); I();
+  printf("Aller à %d\n", sortie);
+  printf("Etiq %d\n", sinon);
+  accepter(SINON); I();
+  printf("Etiq %d\n", sortie);
+}</pre>
+    <pre class="listing" data-c>void TantQue() {       /* tant que B faire I */
+  int test = creer_Etiq();
+  int sortie = creer_Etiq();
+  printf("Etiq %d\n", test);
+  accepter(TANTQUE); B();
+  printf("Aller-si-faux %d\n", sortie);
+  accepter(FAIRE); I();
+  printf("Aller à %d\n", test);
+  printf("Etiq %d\n", sortie);
+}</pre>
+  </div>
+</section>
+
+<!-- ==================== PAR CŒUR ==================== -->
+<section class="page" id="coeur">
+  <h2>À savoir par cœur</h2>
+  <p>Répondez à voix haute, retournez la carte, puis soyez honnête. Les cartes « à revoir » reviennent. Votre avancée est gardée sur cet appareil.</p>
+  <div class="labo" id="labo-cartes">
+    <header><h4>Les cartes</h4><p data-compte></p></header>
+    <div class="reglages"><div class="boutons" data-choix></div></div>
+    <div class="jauge" aria-hidden="true"><i class="su"></i><i class="rev"></i></div>
+    <div class="carte" aria-live="polite"></div>
+    <div class="cmd"></div>
+  </div>
+
+  <h3>Les erreurs qui coûtent des points</h3>
+  <ul>
+    <li>Écrire ε dans un ensemble Suivant.</li>
+    <li>Oublier <samp>$</samp> dans Suivant de l’axiome, ou la colonne <samp>$</samp> dans la table.</li>
+    <li>Oublier <var>A'</var> à la fin des règles après avoir enlevé la récursivité.</li>
+    <li>Confondre récursivité à gauche et à droite.</li>
+    <li>Ranger <var>A</var> → ε sous Premier au lieu de Suivant(<var>A</var>).</li>
+    <li>Empiler la partie droite à l’endroit : le premier symbole doit finir <b>au sommet</b>.</li>
+    <li>Dépiler un non-terminal quand la case est vide : on saute l’entrée. On dépile seulement sur Sync.</li>
+    <li>Écrire <code>Valeurd</code> à gauche du <code>:=</code>. À gauche c’est toujours <code>Valeurg</code>.</li>
+    <li>Oublier <code>Aller à Sortie</code> avant <code>Etiq Sinon</code> : les deux branches s’exécuteraient.</li>
+    <li>Réutiliser la même étiquette pour deux instructions.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p><b>D’où ça vient.</b> Cette page résume les 9 PDF du cours : cinq chapitres de diapositives (I, II, III en deux parties, IV, « une seule passe » et V), le TD corrigé et l’examen de 2023-2024.</p>
+  <p><b>Ce qui manque dans les diapositives.</b> Deux parties sont annoncées au plan mais absentes des fichiers : II.5, la conception d’un générateur d’analyseur lexical, et III.6, l’analyse par décalage-réduction. Vérifiez avec vos notes de cours si elles sont au programme.</p>
+  <p><b>Corrections apportées aux diapositives.</b> L’algorithme de la table écrit Premier(A), il faut lire Premier(α), la partie droite de la règle. Après avoir enlevé la récursivité de E → E op E, la case M[E', op] contient encore deux règles : c’est la version E, T, F qui est vraiment LL(1). Dans l’arbre du TD, la dernière feuille de a := 0 est <samp>nb</samp> et non <samp>id</samp>.</p>
+</footer>
+
+<script src="moteur.js"></script>
+<script src="videos/sous-titres.js"></script>
+<script src="outils.js"></script>
+<script src="labos.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

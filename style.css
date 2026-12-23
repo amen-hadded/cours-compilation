@@ -1,0 +1,379 @@
+/* Un listing d'imprimante posé sur un bureau jaune.
+   Les couleurs ont un sens, partout le même :
+   rouge italique = non-terminal, bleu = terminal, vert = ce que la machine produit,
+   surligné jaune = étape en cours, surligné orange = erreur. */
+:root {
+  color-scheme: light dark;
+  --bureau: light-dark(#ffdc2e, #2f2905);
+  --papier: light-dark(#ffffff, #1a1915);
+  --bande: light-dark(#f3f2ec, #25241e);
+  --encre: light-dark(#15140f, #f3f0e4);
+  --doux: light-dark(#55524a, #bdb8a8);
+  --fil: light-dark(#c9c6b9, #4d493c);
+  --nt: light-dark(#bb1c2b, #ff948e);
+  --t: light-dark(#1546c4, #a1beff);
+  --sort: light-dark(#08693b, #78dba1);
+  --jaune: light-dark(#ffe566, #4f4400);
+  --orange: light-dark(#ffbe85, #6e3208);
+  --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --etroit: 'IBM Plex Sans Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', Consolas, 'Cascadia Mono', ui-monospace, monospace;
+  --bord: 34px;
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+
+* { box-sizing: border-box; min-width: 0 }
+[hidden] { display: none !important }
+html { scroll-padding-top: 64px }
+body { margin: 0; background: var(--bureau); color: var(--encre); font: 17px/1.6 var(--sans); overflow-x: clip }
+h1, h2, h3, h4 { font-family: var(--etroit); font-weight: 700; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(33px, 4.6vw, 54px); line-height: 1.03 }
+h2 { font-size: clamp(30px, 4.2vw, 46px); line-height: 1.06 }
+h3 { font-size: clamp(22px, 2.5vw, 28px); line-height: 1.18; margin-top: clamp(40px, 5vw, 64px) }
+h4 { font-size: 20px; line-height: 1.25 }
+p, ul, ol, dl { margin: 14px 0; max-width: 68ch }
+ul, ol { padding-left: 1.3em }
+li + li { margin-top: 6px }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px }
+a:hover { background: var(--jaune) }
+b { font-weight: 700 }
+sup, sub { line-height: 0; font-size: .72em }
+img, svg, video { max-width: 100% }
+hr { border: 0; border-top: 1px solid var(--fil); margin: 28px 0 }
+
+var { color: var(--nt); font: italic 600 .96em var(--mono) }
+samp { color: var(--t); font: 600 .94em var(--mono) }
+code { font: .92em var(--mono); overflow-wrap: anywhere }
+.uni { white-space: nowrap }
+mark { background: var(--jaune); color: inherit; padding: 0 .14em }
+.nonvide { background: var(--orange); padding: 0 .3em }
+.act, .sort { color: var(--sort) }
+.act { font-family: var(--mono); overflow-wrap: anywhere }
+.eps { color: var(--doux); font: 600 1em var(--mono) }
+.petit { font-size: 15px; color: var(--doux) }
+
+button, select, input, textarea { font: inherit; color: inherit; border-radius: 0 }
+button { min-height: 44px; padding: 6px 14px; border: 2px solid var(--encre); background: var(--papier); font-weight: 600; font-size: 16px; line-height: 1.2; cursor: pointer }
+button:hover { background: var(--jaune) }
+button.fort, button[aria-pressed=true] { background: var(--encre); color: var(--papier) }
+button:disabled { opacity: .45; cursor: default; background: var(--papier) }
+select, input[type=text], textarea { min-height: 44px; padding: 6px 10px; border: 2px solid var(--encre); background: var(--papier) }
+input[type=text], textarea { font: 16px/1.5 var(--mono); width: 100% }
+textarea { display: block; resize: vertical }
+input[type=range] { accent-color: var(--encre); min-height: 44px; margin: 0; width: 100%; cursor: pointer }
+:focus-visible { outline: 3px solid var(--t); outline-offset: 2px }
+
+/* ---------- En-tête et sommaire ---------- */
+.tete, nav.sections, footer { padding-inline: max(calc((100vw - 1240px) / 2 + 34px), 18px) }
+.tete { padding-block: clamp(20px, 2.6vw, 34px) clamp(14px, 1.8vw, 22px); display: grid; gap: 10px 48px; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: end }
+.tete p { margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.45; max-width: 46ch }
+nav.sections { display: flex; overflow-x: auto; background: var(--bureau); border-block: 2px solid var(--encre); scrollbar-width: none }
+nav.sections a { flex: none; padding: 10px clamp(8px, .95vw, 13px); text-decoration: none; font-weight: 600; font-size: 15.5px; line-height: 1.55; white-space: nowrap }
+nav.sections a:first-child { margin-left: -8px }
+nav.sections a:hover, nav.sections a[aria-current] { background: var(--encre); color: var(--papier) }
+@media (min-width: 900px) { nav.sections { position: sticky; top: 0; z-index: 5 } }
+
+/* ---------- Le papier ---------- */
+.papier { position: relative; display: block; max-width: 1240px; margin: 0 auto; background: var(--papier); padding-inline: calc(var(--bord) + clamp(8px, 3.2vw, 46px)) }
+.papier::before, .papier::after { content: ''; position: absolute; inset-block: 0; width: var(--bord); background: radial-gradient(circle, var(--bureau) 0 calc(var(--bord) * .19), transparent calc(var(--bord) * .19 + .8px)) center top / 100% calc(var(--bord) * .86) }
+.papier::before { left: 0; border-right: 1px dashed var(--fil) }
+.papier::after { right: 0; border-left: 1px dashed var(--fil) }
+.page { padding-block: clamp(38px, 5vw, 76px) }
+.page + .page { border-top: 2px dashed var(--fil); margin-inline: calc(-1 * clamp(8px, 3.2vw, 46px)); padding-inline: clamp(8px, 3.2vw, 46px) }
+.ref { margin: 8px 0 0; color: var(--doux); font-size: 15px }
+footer { padding-block: 34px 64px; font-size: 16px }
+footer p { max-width: 80ch }
+
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 52px; align-items: start }
+.duo > :not(pre) > :first-child { margin-top: 14px }
+.duo > :is(h3, h4) { grid-column: 1 / -1 }
+.cle { background: var(--jaune); padding: 14px 18px; margin: 18px 0; max-width: 74ch }
+.cle > :first-child { margin-top: 0 }
+.cle > :last-child { margin-bottom: 0 }
+.piege > b:first-child { background: var(--orange); padding: 0 .3em }
+.boutons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+
+/* ---------- Tableaux, listings, grammaires ---------- */
+.scroll { overflow-x: auto; scrollbar-width: thin }
+table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.45 }
+th, td { padding: 8px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--fil) }
+thead th { border-bottom: 2px solid var(--encre); vertical-align: bottom }
+tbody tr:nth-child(even) { background: var(--bande) }
+tbody th { font-weight: 600 }
+td pre.gram { background: none; padding: 0; margin: 0; border: 0; font-size: 14.5px }
+.large { margin: 18px 0 }
+caption { text-align: left; padding: 0 0 8px; font-weight: 600 }
+
+pre { margin: 0; font: 15px/1.6 var(--mono); tab-size: 2 }
+.listing, pre.gram { overflow: auto; scrollbar-width: thin; padding: 0 14px; border-block: 1px solid var(--fil); background: repeating-linear-gradient(var(--papier) 0 1.6em, var(--bande) 1.6em 3.2em) local }
+.listing .l { display: block; margin-inline: -14px; padding: 0 14px 0 calc(14px + (var(--r, 0) + 2) * 1ch); text-indent: calc((var(--r, 0) + 2) * -1ch); min-height: 1.6em; white-space: pre-wrap; overflow-wrap: anywhere }
+.listing .l.ici { background: var(--jaune) }
+.listing .l.err { background: var(--orange) }
+.listing .com { color: var(--doux); font-style: italic }
+.listing .dit-code { color: var(--sort) }
+.bloc { margin: 18px 0 }
+.bloc > p:first-child { margin: 0 0 6px; font-weight: 600 }
+pre.gram { max-width: none; margin: 14px 0; white-space: pre-wrap }
+pre.gram.raide { white-space: pre }
+.cle pre.gram { background: none; border: 0; padding: 0 }
+
+/* tableau d'analyse */
+.ta { font: 15px/1.4 var(--mono); width: auto; min-width: 100% }
+.ta th, .ta td { border: 1px solid var(--fil); padding: 7px 9px; white-space: nowrap; background: var(--papier); vertical-align: middle; transition: background .25s }
+.ta thead th { text-align: center; border-bottom: 2px solid var(--encre) }
+.ta tbody th { border-right: 2px solid var(--encre); position: sticky; left: 0; z-index: 1; box-shadow: inset -2px 0 var(--encre) }
+.ta td { min-width: 52px }
+.ta td.sync { color: var(--doux); font-style: italic }
+.ta td.neuf, .ta td.ici, .ta th.ici { background: var(--jaune) }
+.ta td.err { background: var(--orange) }
+.trace { font: 15px/1.5 var(--mono) }
+.trace td { white-space: nowrap; padding: 4px 12px }
+.trace td:nth-child(2) { text-align: right }
+.trace th:nth-child(2) { text-align: right }
+.trace td:last-child { width: 45% }
+.trace tr { cursor: default }
+.trace tr.ici { background: var(--jaune) }
+.trace tr.err td:last-child { background: var(--orange) }
+.trace button { all: unset; cursor: pointer }
+
+/* ---------- Machines interactives ---------- */
+.labo { border: 2px solid var(--encre); margin: 26px 0; background: var(--papier); container-type: inline-size }
+.labo > header { background: var(--bureau); border-bottom: 2px solid var(--encre); padding: 10px 16px 12px; display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline }
+.labo > header p { margin: 0; font-size: 16px; line-height: 1.4 }
+.reglages { display: grid; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--fil) }
+.reglages label, .champ > span { display: block; font-weight: 600; font-size: 15px; margin-bottom: 4px }
+.reglages .msg { margin: 0; font-size: 15.5px; background: var(--orange); padding: 6px 10px; max-width: none }
+.msg:empty { display: none }
+.boutons button.pm { font-weight: 400; min-height: 40px; font-size: 15px; padding: 4px 11px }
+.boutons button.pm.mono { font-family: var(--mono) }
+@media (pointer: coarse) { .boutons button.pm { min-height: 44px } }
+.scene { padding: 16px; display: grid; gap: 18px 24px }
+.titre { font-weight: 600; font-size: 15px; margin: 0 0 6px }
+
+/* les commandes restent en vue quand la scène est plus haute que l'écran */
+[data-lecteur] { position: sticky; bottom: 0; z-index: 2; background: var(--papier) }
+.dit { margin: 0; max-width: none; background: var(--jaune); border-top: 2px solid var(--encre); padding: 12px 16px; min-height: calc(3em + 26px); line-height: 1.5 }
+.dit.err { background: var(--orange) }
+.cmd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; border-top: 2px solid var(--encre) }
+.cmd input { flex: 1 1 140px; width: auto }
+.cmd output { font: 15px var(--mono); min-width: 9ch; text-align: center }
+.cmd select { font-size: 16px }
+.cmd [data-a=jouer] { min-width: 88px }
+
+/* ruban d'entrée */
+.ruban { display: flex; overflow-x: auto; scrollbar-width: thin; padding: 2px 0 26px }
+.ruban > span { flex: none; min-width: 26px; padding: 6px 8px; text-align: center; border: 1px solid var(--fil); border-left-width: 0; font: 600 16px/1.4 var(--mono); color: var(--t); position: relative; transition: background .2s, opacity .2s }
+.ruban > span:first-child { border-left-width: 1px }
+.ruban > span.lu { opacity: .45 }
+.ruban > span.ici { background: var(--jaune); opacity: 1; outline: 2px solid var(--encre); outline-offset: -1px }
+.ruban > span.ici::after { content: 'tête'; position: absolute; left: 50%; top: calc(100% + 3px); translate: -50% 0; font: 13px var(--sans); color: var(--encre) }
+.ruban > span.err { background: var(--orange); opacity: 1 }
+.ruban.car > span { min-width: 22px; padding: 6px 4px; color: var(--encre); font-weight: 400 }
+
+/* pile dessinée */
+.pile { display: flex; flex-direction: column-reverse; align-items: stretch; width: 100%; border: 2px solid var(--encre); border-top: 0; padding: 4px; min-height: 190px; gap: 3px; overflow: hidden }
+.pile > span { border: 1px solid var(--fil); background: var(--papier); text-align: center; font: 600 16px/1.35 var(--mono); padding: 3px 6px }
+.pile > span:last-of-type { border-color: var(--encre) }
+.pile .part { opacity: 0; position: absolute }
+
+@keyframes tombe { from { transform: translateY(-34px); opacity: 0 } }
+@keyframes pop { 0% { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.18) } }
+@keyframes trace { from { opacity: 0 } }
+@keyframes glisse { from { transform: translateX(-14px); opacity: 0 } }
+.doux .neuf-pile { animation: tombe .38s both cubic-bezier(.2, .8, .3, 1) }
+.doux .pop { animation: pop .42s both; display: inline-block }
+.doux .entre { animation: glisse .3s both }
+.fixe *, .fixe *::before, .fixe *::after { animation: none !important; transition: none !important }
+
+/* arbres */
+.arbre { display: block; margin: 0 auto }
+.arbre line { stroke: var(--encre); stroke-width: 1.4 }
+.arbre text { font: 600 15px var(--mono); text-anchor: middle; fill: var(--t) }
+.arbre .n text { fill: var(--nt); font-style: italic }
+.arbre .vide text { fill: var(--doux) }
+.arbre .action text { fill: var(--sort); font-size: 14px }
+.arbre .action line, .arbre line.action { stroke: var(--sort); stroke-dasharray: 3 4 }
+.arbre rect { fill: var(--papier); transition: fill .2s }
+.arbre .ici rect { fill: var(--jaune) }
+.arbre .fini rect { fill: var(--bande) }
+.arbre g, .arbre line { transition: opacity .35s }
+.arbre .cache { opacity: 0 }
+.arbre .note { fill: var(--sort); font-size: 14px; font-style: normal }
+
+/* automate */
+.auto { display: block; width: 100%; min-width: 440px; max-width: 620px }
+.auto circle { fill: var(--papier); stroke: var(--encre); stroke-width: 1.8; transition: fill .15s }
+.auto path { fill: none; stroke: var(--encre); stroke-width: 1.3 }
+.auto text { font: 14px var(--mono); fill: var(--encre) }
+.auto .num { font-weight: 600; text-anchor: middle }
+.auto .rend { fill: var(--sort); font-weight: 600 }
+.auto .lab { text-anchor: middle; fill: var(--t); font-weight: 600 }
+.auto .fond { fill: var(--papier) }
+.auto .etat.ici circle { fill: var(--jaune); stroke-width: 3 }
+.auto .etat.erreur.ici circle { fill: var(--orange) }
+.auto .arc.ici path { stroke-width: 4 }
+.auto .arc.ici .fond { fill: var(--jaune) }
+.auto .etoile { font-weight: 700; font-size: 19px }
+.auto marker path { fill: var(--encre); stroke: none }
+
+/* scène du début : une ligne traverse les phases */
+.phases .corps { display: grid; grid-template-columns: 236px minmax(0, 1fr) }
+.phases ol { list-style: none; margin: 0; padding: 0; max-width: none }
+.phases .gauche { border-right: 2px solid var(--encre); display: flex; flex-direction: column }
+.phases li + li { margin: 0 }
+.phases li button { width: 100%; border: 0; border-bottom: 1px solid var(--fil); text-align: left; background: none; padding: 8px 14px }
+.phases li button:hover { background: var(--bande) }
+.phases li button[aria-current] { background: var(--jaune) }
+.phases .symboles { padding: 12px 14px; margin-top: auto }
+.phases .symboles table { font-size: 15px }
+.phases .symboles th, .phases .symboles td { padding: 3px 8px 3px 0; background: none }
+.phases .symboles tr { background: none }
+.plateau { position: relative; height: 440px; overflow: hidden }
+.plateau svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.plateau svg line { stroke: var(--encre); stroke-width: 1.5; transition: opacity .5s }
+.jeton, .branche { position: absolute; left: 0; top: 0; translate: -50% -50%; text-align: center; font: 600 16px/1.25 var(--mono); transition: transform .8s cubic-bezier(.5, 0, .2, 1), opacity .5s, padding .4s, background .3s, border-color .3s; white-space: nowrap }
+.jeton { padding: 0; border: 1px solid transparent; background: var(--papier); z-index: 1 }
+.jeton i { font-style: normal; font-weight: 400; display: block }
+.jeton b { display: none; color: var(--t); font-weight: 600 }
+.s2 .jeton { border-color: var(--encre); padding: 5px 9px }
+.s2 .jeton b { display: block }
+.s3 .jeton i, .s4 .jeton i, .s5 .jeton i, .s6 .jeton i, .s7 .jeton i { display: none }
+.s3 .jeton b, .s4 .jeton b, .s5 .jeton b, .s6 .jeton b, .s7 .jeton b { display: block }
+.branche { color: var(--nt); font-style: italic; opacity: 0; background: var(--papier); padding: 0 4px }
+.branche small { display: none; font: 600 13px/1 var(--mono); color: var(--sort) }
+.branche.conv { color: var(--sort); font-style: normal; border: 1px solid var(--sort); padding: 2px 6px; font-size: 14px }
+.s3 .branche:not(.conv), .s4 .branche { opacity: 1 }
+.s4 .branche small { display: block }
+.sorties { position: absolute; inset: 88px 20px 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-content: start; pointer-events: none }
+.sorties > div { opacity: 0; transition: opacity .5s }
+.sorties p { margin: 0 0 6px; font-weight: 600; font-size: 16px }
+.sorties pre { font-size: 15px; line-height: 1.9; color: var(--sort); white-space: pre-wrap }
+.s5 .sorties > :nth-child(1), .s6 .sorties > :nth-child(-n+2), .s7 .sorties > * { opacity: 1 }
+.s6 .sorties .ote, .s7 .sorties .ote { text-decoration: line-through; color: var(--doux) }
+
+/* grilles internes des machines */
+.g-auto { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) }
+.g-auto > :first-child, .g-pile > :first-child { grid-column: 1 / -1 }
+.g-pile { grid-template-columns: 170px minmax(0, 1fr) }
+.g-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+.g-gt { grid-template-columns: minmax(0, 270px) minmax(0, 1fr) }
+.g-map { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(150px, .7fr) }
+.h-code { max-height: 620px; font-size: 14px }
+@media (min-width: 701px) { td:first-child > code { white-space: nowrap } }
+.h-trace { max-height: 330px; overflow: auto; scrollbar-width: thin }
+.h-map { max-height: 420px }
+#labo-pile .h-trace { max-height: 218px; border-bottom: 1px solid var(--fil) }
+@container (max-width: 760px) {
+  .g-auto, .g-2, .g-gt, .g-map { grid-template-columns: minmax(0, 1fr) }
+  .h-code { max-height: 300px }
+  .phases .corps { grid-template-columns: minmax(0, 1fr) }
+  .phases .gauche { display: contents }
+  .phases ol { display: flex; overflow-x: auto; scrollbar-width: thin; border-bottom: 2px solid var(--encre) }
+  .phases li { flex: none }
+  .phases li button { border-bottom: 0; border-right: 1px solid var(--fil) }
+  .phases .symboles { border-top: 1px solid var(--fil); margin: 0; order: 2 }
+  .plateau { height: 400px }
+}
+@container (max-width: 560px) {
+  .g-pile { grid-template-columns: 92px minmax(0, 1fr); column-gap: 12px }
+  .g-map { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); column-gap: 12px }
+  .g-map > :first-child { grid-column: 1 / -1 }
+  .g-map .h-map { font-size: 13px; max-height: 330px }
+  .g-map .h-map .l { padding-inline: 6px; text-indent: 0; margin-inline: -14px }
+  .trace { font-size: 14px }
+  .trace :is(td, th) { padding-inline: 5px }
+  .trace td:last-child { width: auto }
+  .sorties { grid-template-columns: minmax(0, 1fr); inset: 54px 10px 6px; gap: 8px }
+  .branche.conv { white-space: normal; width: 114px }
+  .sorties p { margin: 0 }
+  .sorties pre { font-size: 13px; line-height: 1.45 }
+  .plateau { height: 430px }
+  .jeton, .branche { font-size: 14px }
+  .cmd { padding-block: 8px; gap: 6px 8px }
+  .cmd button { flex: 1 1 auto; padding-inline: 8px }
+  [data-lecteur] [data-a=debut] { display: none }
+  [data-lecteur] .cmd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  [data-lecteur] .cmd > * { min-width: 0; width: 100% }
+  .dit { min-height: calc(5.8em + 20px); padding-block: 9px 11px; font-size: 16px; line-height: 1.45 }
+}
+
+/* ensembles Premier et Suivant */
+.ens td { font-family: var(--mono) }
+.ens td .neuf { background: var(--jaune); padding: 0 4px }
+.ens th.ici { background: var(--jaune) }
+.coche { width: auto; min-width: 100% }
+.coche td, .coche th { padding: 3px; text-align: center; border: 0; background: none }
+.coche tbody tr { background: none }
+.coche tbody th { text-align: right; padding-right: 10px }
+.coche button { width: 100%; min-width: 44px; padding: 4px; border-width: 1px; font-family: var(--mono); font-weight: 400 }
+.coche button.juste { background: var(--sort); color: var(--papier) }
+.coche button.faux { background: var(--orange); color: var(--encre); text-decoration: line-through }
+.coche button.oubli { outline: 3px dashed var(--nt); outline-offset: -4px }
+
+/* règles et patrons */
+.patrons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 268px), 1fr)); gap: 30px 34px; margin: 20px 0 }
+.patrons h4 { border-bottom: 2px solid var(--encre); padding-bottom: 6px }
+.patrons p { font-size: 15.5px; line-height: 1.45; margin: 8px 0 }
+.patrons .code { color: var(--encre); background: var(--bande); font-style: italic }
+.patrons .listing { padding: 0; border: 0; background: none }
+.patrons .listing .l { margin: 0; padding: 1px 8px; text-indent: 0 }
+.patrons .listing { color: var(--sort) }
+
+.memoire { font: 16px/1.5 var(--mono) }
+.memoire td, .memoire th { padding: 4px 10px }
+.memoire td.neuf { background: var(--jaune) }
+
+/* vidéo */
+figure { margin: 14px 0 }
+figure.video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #15140f; border: 2px solid var(--encre) }
+figcaption { font-size: 15.5px; line-height: 1.45; padding-top: 8px }
+figcaption details { margin-top: 4px }
+@media (min-width: 701px) { .tel { display: none } }
+summary { cursor: pointer; font-weight: 600; min-height: 32px }
+
+/* examen */
+.question { border-top: 2px solid var(--encre); padding: 16px 0 26px }
+.question h4 { max-width: 46ch; font-size: 22px }
+.question > p { margin-block: 8px }
+details.rep { margin-top: 12px }
+details.rep > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 2px solid var(--encre); list-style: none }
+details.rep > summary::-webkit-details-marker { display: none }
+details.rep > summary:hover, details.rep[open] > summary { background: var(--jaune) }
+details.rep > summary::after { content: 'Voir la réponse' }
+details.rep[open] > summary::after { content: 'Cacher la réponse' }
+details.rep[open] > summary { margin-bottom: 14px }
+.colonnes { columns: 3 230px; column-gap: 0; column-rule: 1px solid var(--fil) }
+
+/* cartes et quiz */
+.carte { padding: 20px 16px; min-height: 250px; display: grid; align-content: start; gap: 12px }
+.carte .q { font: 700 clamp(21px, 2.6vw, 28px)/1.22 var(--etroit); margin: 0; max-width: 34ch }
+.carte .r { background: var(--jaune); padding: 12px 16px; margin: 0; max-width: 74ch }
+.carte .r pre { font-size: 15px }
+.jauge { display: flex; height: 14px; border: 2px solid var(--encre) }
+.jauge > i { display: block; transition: width .4s }
+.jauge > .su { background: var(--sort) }
+.jauge > .rev { background: var(--orange) }
+.verdict { margin: 0; padding: 12px 16px; max-width: none; background: var(--orange) }
+.verdict.ok { background: var(--jaune) }
+.verdict:empty { display: none }
+
+@media (max-width: 900px) {
+  .duo, .tete { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 700px) {
+  :root { --bord: 15px }
+  .papier { padding-inline: calc(var(--bord) + 8px) }
+  .page + .page { margin-inline: -8px; padding-inline: 8px }
+  body { font-size: 16.5px }
+  .labo > header, .reglages, .scene, .dit, .cmd { padding-inline: 10px }
+}
+@media (max-width: 600px) {
+  .stack thead { display: none }
+  .stack tr { display: grid; padding-block: 10px }
+  .stack :is(td, th[scope=row]) { display: flow-root; border: 0; padding: 3px 8px }
+  .stack tr { border-bottom: 1px solid var(--fil) }
+  .stack td[data-l]::before { content: attr(data-l) ' : '; font-weight: 600 }
+  .stack td:empty { display: none }
+  .stack tr:has(> th[colspan]) { padding: 0; border: 0 }
+}
